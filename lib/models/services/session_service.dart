@@ -1,10 +1,10 @@
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../constants/app_constants.dart';
+import '../../core/constants/app_constants.dart';
 
-class AppSession extends GetxService {
-  static AppSession get to => Get.find();
+class SessionService extends GetxService {
+  static SessionService get to => Get.find();
 
   final userId = ''.obs;
   final role = 'requester'.obs;

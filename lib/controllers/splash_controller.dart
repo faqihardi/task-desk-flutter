@@ -1,7 +1,7 @@
 import 'package:get/get.dart';
 
-import '../../core/services/app_session.dart';
-import '../../routes/app_routes.dart';
+import '../models/services/session_service.dart';
+import '../routes/app_routes.dart';
 
 class SplashController extends GetxController {
   @override
@@ -11,9 +11,9 @@ class SplashController extends GetxController {
   }
 
   Future<void> _boot() async {
-    await AppSession.to.load();
+    await SessionService.to.load();
     Get.offAllNamed(
-      AppSession.to.isLoggedIn ? AppRoutes.home : AppRoutes.login,
+      SessionService.to.isLoggedIn ? AppRoutes.home : AppRoutes.login,
     );
   }
 }

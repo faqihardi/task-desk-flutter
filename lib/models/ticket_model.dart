@@ -10,7 +10,6 @@ class TicketModel {
   final String? assignedTo, attachmentUrl;
   final int? rating;
   final DateTime createdAt, updatedAt;
-  // field tampilan opsional (diisi bila query memakai embed di fase nanti)
   final String? requesterName, assigneeName, categoryName;
 
   TicketModel({
@@ -51,7 +50,6 @@ class TicketModel {
     categoryName: (j['category'] is Map) ? j['category']['name'] : null,
   );
 
-  /// Hanya field yang boleh di-insert client (status/code dari DB).
   Map<String, dynamic> toInsertJson() => {
     'requester_id': requesterId,
     'category_id': categoryId,

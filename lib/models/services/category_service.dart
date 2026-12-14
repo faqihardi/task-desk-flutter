@@ -1,12 +1,13 @@
-import '../models/category_model.dart';
-import '../providers/supabase_db_provider.dart';
+import '../category_model.dart';
+import 'supabase_service.dart';
 import '../../core/constants/app_constants.dart';
 
-class CategoryRepository {
-  final SupabaseDbProvider _db;
-  CategoryRepository(this._db);
+class CategoryService {
+  final SupabaseService _supabase;
+  CategoryService(this._supabase);
+
   Future<List<CategoryModel>> active() async {
-    final rows = await _db.client
+    final rows = await _supabase.client
         .from(AppConstants.tCategories)
         .select()
         .eq('is_active', true)

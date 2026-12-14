@@ -4,8 +4,8 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/constants/app_constants.dart';
-import 'core/services/app_session.dart';
 import 'core/theme/app_theme.dart';
+import 'routes/app_binding.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 
@@ -17,9 +17,8 @@ Future<void> main() async {
   await initializeDateFormatting('id_ID', null);
   await Supabase.initialize(
     url: dotenv.env[AppConstants.envUrl]!,
-    anonKey: dotenv.env[AppConstants.envAnonKey]!,
+    publishableKey: dotenv.env[AppConstants.envAnonKey]!,
   );
-  Get.put(AppSession(), permanent: true);
   runApp(const TaskDeskApp());
 }
 
@@ -32,6 +31,7 @@ class TaskDeskApp extends StatelessWidget {
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
     themeMode: ThemeMode.system,
+    initialBinding: AppBinding(),
     initialRoute: AppRoutes.splash,
     getPages: AppPages.pages,
   );

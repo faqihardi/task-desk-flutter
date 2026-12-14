@@ -1,10 +1,9 @@
 import 'package:get/get.dart';
 
-import '../core/middleware/admin_middleware.dart';
-import '../core/middleware/auth_middleware.dart';
 import '../core/widgets/placeholder_view.dart';
-import '../modules/auth/splash_binding.dart';
-import '../modules/auth/splash_view.dart';
+import '../views/splash_view.dart';
+import '../routes/middleware/admin_middleware.dart';
+import '../routes/middleware/auth_middleware.dart';
 import 'app_routes.dart';
 
 abstract class AppPages {
@@ -15,7 +14,6 @@ abstract class AppPages {
     GetPage(
       name: AppRoutes.splash,
       page: () => const SplashView(),
-      binding: SplashBinding(),
     ),
     GetPage(
       name: AppRoutes.login,

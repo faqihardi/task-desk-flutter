@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../routes/app_routes.dart';
-import '../services/app_session.dart';
+import '../app_routes.dart';
+import '../../models/services/session_service.dart';
 
 class AdminMiddleware extends GetMiddleware {
   @override
   RouteSettings? redirect(String? route) {
-    if (!AppSession.to.isLoggedIn)
+    if (!SessionService.to.isLoggedIn) {
       return const RouteSettings(name: AppRoutes.login);
-    if (!AppSession.to.isAdmin)
+    }
+    if (!SessionService.to.isAdmin) {
       return const RouteSettings(name: AppRoutes.home);
+    }
     return null;
   }
 }

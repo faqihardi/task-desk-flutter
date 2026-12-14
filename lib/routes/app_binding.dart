@@ -1,0 +1,25 @@
+import 'package:get/get.dart';
+
+import '../models/services/supabase_service.dart';
+import '../models/services/auth_service.dart';
+import '../models/services/ticket_service.dart';
+import '../models/services/category_service.dart';
+import '../models/services/profile_service.dart';
+import '../models/services/session_service.dart';
+import '../controllers/splash_controller.dart';
+
+class AppBinding extends Bindings {
+  @override
+  void dependencies() {
+    // services — fenix agar dibuat ulang bila Get.delete dipakai
+    Get.lazyPut(() => SupabaseService(), fenix: true);
+    Get.lazyPut(() => AuthService(Get.find()), fenix: true);
+    Get.lazyPut(() => TicketService(Get.find()), fenix: true);
+    Get.lazyPut(() => CategoryService(Get.find()), fenix: true);
+    Get.lazyPut(() => ProfileService(Get.find()), fenix: true);
+    Get.put(SessionService(), permanent: true);
+
+    // controllers
+    Get.lazyPut(() => SplashController(), fenix: true);
+  }
+}
