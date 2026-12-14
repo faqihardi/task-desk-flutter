@@ -7,7 +7,9 @@ import '../models/services/category_service.dart';
 import '../models/services/profile_service.dart';
 import '../models/services/session_service.dart';
 import '../controllers/create_controller.dart';
+import '../controllers/detail_controller.dart';
 import '../controllers/home_controller.dart';
+import '../controllers/list_controller.dart';
 import '../controllers/login_controller.dart';
 import '../controllers/register_controller.dart';
 import '../controllers/splash_controller.dart';
@@ -24,10 +26,12 @@ class AppBinding extends Bindings {
     Get.put(SessionService(), permanent: true);
 
     // controllers
-    Get.lazyPut(() => SplashController(), fenix: true);
+    Get.put(SplashController());
     Get.lazyPut(() => LoginController(), fenix: true);
     Get.lazyPut(() => RegisterController(), fenix: true);
     Get.lazyPut(() => HomeController(), fenix: true);
     Get.lazyPut(() => CreateController(), fenix: true);
+    Get.lazyPut(() => TicketListController(), fenix: true);
+    Get.lazyPut(() => TicketDetailController(), fenix: true);
   }
 }

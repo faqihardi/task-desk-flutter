@@ -2,7 +2,9 @@ import 'package:get/get.dart';
 
 import '../core/widgets/placeholder_view.dart';
 import '../views/create_view.dart';
+import '../views/detail_view.dart';
 import '../views/home_view.dart';
+import '../views/list_view.dart';
 import '../views/login_view.dart';
 import '../views/register_view.dart';
 import '../views/splash_view.dart';
@@ -40,7 +42,7 @@ abstract class AppPages {
     ),
     GetPage(
       name: AppRoutes.tickets,
-      page: () => const PlaceholderView(title: 'My Tickets'),
+      page: () => const TicketListView(),
       middlewares: [AuthMiddleware()],
       transition: _transition,
       transitionDuration: _duration,
@@ -54,7 +56,7 @@ abstract class AppPages {
     ),
     GetPage(
       name: AppRoutes.ticketDetail,
-      page: () => const PlaceholderView(title: 'Ticket Detail'),
+      page: () => const TicketDetailView(),
       middlewares: [AuthMiddleware()],
       transition: _transition,
       transitionDuration: _duration,

@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../ticket_model.dart';
 import '../ticket_log_model.dart';
 import 'supabase_service.dart';
@@ -123,5 +125,60 @@ class TicketService {
         .eq('ticket_id', ticketId)
         .order('created_at');
     return rows.map((e) => TicketLogModel.fromJson(e)).toList();
+  }
+
+  Future<TicketModel> detailById(String id) async => TicketModel.fromJson(
+        await _supabase.client
+            .from(AppConstants.tTickets)
+            .select(
+              '*, category:categories(name), '
+              'requester:profiles!tickets_requester_id_fkey(full_name), '
+              'assignee:profiles!tickets_assigned_to_fkey(full_name)',
+            )
+            .eq('id', id)
+            .single(),
+      );
+
+  Future<List<TicketLogModel>> detailLogs(String ticketId) async {
+    final rows = await _supabase.client
+        .from(AppConstants.tTicketLogs)
+        .select('*, actor:profiles!ticket_logs_actor_id_fkey(full_name)')
+        .eq('ticket_id', ticketId)
+        .order('created_at');
+    return rows.map((e) => TicketLogModel.fromJson(e)).toList();
+  }
+
+  Future<void> Function() watchTicket(
+    String ticketId, {
+    required void Function() onLogsChanged,
+    required void Function() onTicketChanged,
+  }) {
+    final channel = _supabase.client
+        .channel('ticket-$ticketId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: AppConstants.tTicketLogs,
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'ticket_id',
+            value: ticketId,
+          ),
+          callback: (_) => onLogsChanged(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: AppConstants.tTickets,
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: ticketId,
+          ),
+          callback: (_) => onTicketChanged(),
+        )
+        .subscribe();
+
+    return () => _supabase.client.removeChannel(channel);
   }
 }
