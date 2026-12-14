@@ -1,0 +1,118 @@
+import '../models/ticket_model.dart';
+import '../models/ticket_log_model.dart';
+import '../providers/supabase_db_provider.dart';
+import '../../core/constants/app_constants.dart';
+
+class TicketRepository {
+  final SupabaseDbProvider _db;
+  TicketRepository(this._db);
+
+  Future<List<TicketModel>> myTickets(String uid) async {
+    final rows = await _db.client
+        .from(AppConstants.tTickets)
+        .select()
+        .eq('requester_id', uid)
+        .order('created_at', ascending: false);
+    return rows.map((e) => TicketModel.fromJson(e)).toList();
+  }
+
+  Future<List<TicketModel>> allTickets({
+    String? status,
+    String? priority,
+    String? categoryId,
+  }) async {
+    var q = _db.client.from(AppConstants.tTickets).select();
+    if (status != null) q = q.eq('status', status);
+    if (priority != null) q = q.eq('priority', priority);
+    if (categoryId != null) q = q.eq('category_id', categoryId);
+    final rows = await q.order('created_at', ascending: false);
+    return rows.map((e) => TicketModel.fromJson(e)).toList();
+  }
+
+  Future<TicketModel> byId(String id) async => TicketModel.fromJson(
+    await _db.client.from(AppConstants.tTickets).select().eq('id', id).single(),
+  );
+
+  Future<TicketModel> create(TicketModel t) async => TicketModel.fromJson(
+    await _db.client
+        .from(AppConstants.tTickets)
+        .insert(t.toInsertJson())
+        .select()
+        .single(),
+  );
+
+  Future<void> _log(
+    String ticketId,
+    String actorId,
+    String type,
+    String message, {
+    String? attachment,
+  }) => _db.client.from(AppConstants.tTicketLogs).insert({
+    'ticket_id': ticketId,
+    'actor_id': actorId,
+    'action_type': type,
+    'message': message,
+    'attachment_url': attachment,
+  });
+
+  Future<TicketModel> updateStatus(
+    String id,
+    String actorId,
+    String status,
+    String note, {
+    String? attachment,
+  }) async {
+    final t = TicketModel.fromJson(
+      await _db.client
+          .from(AppConstants.tTickets)
+          .update({'status': status})
+          .eq('id', id)
+          .select()
+          .single(),
+    );
+    await _log(id, actorId, 'STATUS_CHANGE', note, attachment: attachment);
+    return t;
+  }
+
+  Future<TicketModel> assign(String id, String adminId, String note) async {
+    final t = TicketModel.fromJson(
+      await _db.client
+          .from(AppConstants.tTickets)
+          .update({'assigned_to': adminId, 'status': AppConstants.sInProgress})
+          .eq('id', id)
+          .select()
+          .single(),
+    );
+    await _log(id, adminId, 'ASSIGNED', note);
+    return t;
+  }
+
+  Future<TicketModel> close(String id, String uid, int rating) async {
+    final t = TicketModel.fromJson(
+      await _db.client
+          .from(AppConstants.tTickets)
+          .update({'status': AppConstants.sClosed, 'rating': rating})
+          .eq('id', id)
+          .select()
+          .single(),
+    );
+    await _log(id, uid, 'STATUS_CHANGE', 'Tiket ditutup dengan rating $rating');
+    return t;
+  }
+
+  Future<void> addComment(
+    String ticketId,
+    String uid,
+    String message, {
+    String? attachment,
+  }) => _log(ticketId, uid, 'COMMENT', message, attachment: attachment);
+
+  Future<List<TicketLogModel>> logs(String ticketId) async {
+    final rows = await _db.client
+        .from(AppConstants.tTicketLogs)
+        .select()
+        .eq('ticket_id', ticketId)
+        .order('created_at');
+    return rows.map((e) => TicketLogModel.fromJson(e)).toList();
+  }
+}
