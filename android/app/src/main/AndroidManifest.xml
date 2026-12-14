@@ -1,4 +1,27 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Wajib: akses jaringan ke Supabase (release build) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Kamera untuk image_picker(source: camera).
+         Karena dideklarasi, WAJIB request runtime (PermissionHelper.ensureCamera). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+
+    <!-- Galeri: photo picker Android 13+ TIDAK butuh permission.
+         Baris di bawah hanya bila kamu target Android <=12 dengan custom gallery:
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"/>
+    -->
+
+    <!-- Package visibility: agar intent kamera/galeri terlihat di Android 11+ -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT"/>
+            <data android:mimeType="image/*"/>
+        </intent>
+    </queries>
     <application
         android:label="taskdek_flutter"
         android:name="${applicationName}"
