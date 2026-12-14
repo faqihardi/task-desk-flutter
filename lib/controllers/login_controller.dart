@@ -1,0 +1,46 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../models/services/auth_service.dart';
+import '../core/utils/snackbar_helper.dart';
+import '../routes/app_routes.dart';
+
+class LoginController extends GetxController {
+  final emailCtrl = TextEditingController();
+  final passwordCtrl = TextEditingController();
+
+  final isLoading = false.obs;
+  final obscurePassword = true.obs;
+
+  final AuthService _authService = Get.find();
+
+  void togglePassword() => obscurePassword.toggle();
+
+  Future<void> login() async {
+    final email = emailCtrl.text.trim();
+    final pass = passwordCtrl.text;
+    if (email.isEmpty || pass.isEmpty) {
+      SnackbarHelper.error('Email dan password wajib diisi');
+      return;
+    }
+
+    isLoading.value = true;
+    try {
+      await _authService.login(email, pass);
+      Get.offAllNamed(AppRoutes.home);
+    } catch (e) {
+      SnackbarHelper.error('Login gagal. Periksa kembali email dan password.');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void goToRegister() => Get.toNamed(AppRoutes.register);
+
+  @override
+  void onClose() {
+    emailCtrl.dispose();
+    passwordCtrl.dispose();
+    super.onClose();
+  }
+}

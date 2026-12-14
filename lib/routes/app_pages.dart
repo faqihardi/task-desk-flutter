@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 
 import '../core/widgets/placeholder_view.dart';
+import '../views/login_view.dart';
+import '../views/register_view.dart';
 import '../views/splash_view.dart';
 import '../routes/middleware/admin_middleware.dart';
 import '../routes/middleware/auth_middleware.dart';
@@ -17,13 +19,13 @@ abstract class AppPages {
     ),
     GetPage(
       name: AppRoutes.login,
-      page: () => const PlaceholderView(title: 'Login'),
+      page: () => const LoginView(),
       transition: _transition,
       transitionDuration: _duration,
     ),
     GetPage(
       name: AppRoutes.register,
-      page: () => const PlaceholderView(title: 'Register'),
+      page: () => const RegisterView(),
       transition: _transition,
       transitionDuration: _duration,
     ),
