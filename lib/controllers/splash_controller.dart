@@ -13,7 +13,11 @@ class SplashController extends GetxController {
   Future<void> _boot() async {
     await SessionService.to.load();
     Get.offAllNamed(
-      SessionService.to.isLoggedIn ? AppRoutes.home : AppRoutes.login,
+      SessionService.to.isLoggedIn
+          ? (SessionService.to.isAdmin
+              ? AppRoutes.adminQueue
+              : AppRoutes.home)
+          : AppRoutes.login,
     );
   }
 }

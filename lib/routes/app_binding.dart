@@ -6,11 +6,14 @@ import '../models/services/ticket_service.dart';
 import '../models/services/category_service.dart';
 import '../models/services/profile_service.dart';
 import '../models/services/session_service.dart';
+import '../controllers/admin_queue_controller.dart';
+import '../controllers/admin_update_controller.dart';
 import '../controllers/create_controller.dart';
 import '../controllers/detail_controller.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/list_controller.dart';
 import '../controllers/login_controller.dart';
+import '../controllers/profile_controller.dart';
 import '../controllers/register_controller.dart';
 import '../controllers/splash_controller.dart';
 
@@ -33,5 +36,8 @@ class AppBinding extends Bindings {
     Get.lazyPut(() => CreateController(), fenix: true);
     Get.lazyPut(() => TicketListController(), fenix: true);
     Get.lazyPut(() => TicketDetailController(), fenix: true);
+    Get.lazyPut(() => AdminQueueController(), fenix: true);
+    Get.lazyPut(() => AdminUpdateController(), fenix: true);
+    Get.lazyPut(() => ProfileController(), fenix: true);
   }
 }

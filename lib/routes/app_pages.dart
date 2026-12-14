@@ -1,11 +1,13 @@
 import 'package:get/get.dart';
 
-import '../core/widgets/placeholder_view.dart';
+import '../views/admin_queue_view.dart';
+import '../views/admin_update_view.dart';
 import '../views/create_view.dart';
 import '../views/detail_view.dart';
 import '../views/home_view.dart';
 import '../views/list_view.dart';
 import '../views/login_view.dart';
+import '../views/profile_view.dart';
 import '../views/register_view.dart';
 import '../views/splash_view.dart';
 import '../routes/middleware/admin_middleware.dart';
@@ -63,21 +65,21 @@ abstract class AppPages {
     ),
     GetPage(
       name: AppRoutes.adminQueue,
-      page: () => const PlaceholderView(title: 'Admin Queue'),
+      page: () => const AdminQueueView(),
       middlewares: [AdminMiddleware()],
       transition: _transition,
       transitionDuration: _duration,
     ),
     GetPage(
       name: AppRoutes.adminProcess,
-      page: () => const PlaceholderView(title: 'Admin Process'),
+      page: () => const AdminUpdateView(),
       middlewares: [AdminMiddleware()],
       transition: _transition,
       transitionDuration: _duration,
     ),
     GetPage(
       name: AppRoutes.profile,
-      page: () => const PlaceholderView(title: 'Profile'),
+      page: () => const ProfileView(),
       middlewares: [AuthMiddleware()],
       transition: _transition,
       transitionDuration: _duration,

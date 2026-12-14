@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+
+import '../../models/ticket_model.dart';
+import '../utils/date_formatter.dart';
+import 'ticket_badges.dart';
+
+class AdminTicketCard extends StatelessWidget {
+  final TicketModel ticket;
+  final VoidCallback? onTap;
+
+  const AdminTicketCard({
+    super.key,
+    required this.ticket,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final requester = ticket.requesterName ?? 'Pemohon';
+    final category = ticket.categoryName ?? '-';
+    final assignee = ticket.assigneeName != null
+        ? 'Ditangani: ${ticket.assigneeName}'
+        : 'Belum diambil';
+
+    return Semantics(
+      button: true,
+      label: 'Tiket ${ticket.ticketCode}, ${ticket.title}, $assignee',
+      child: Card(
+        elevation: 2,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      ticket.ticketCode,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    PriorityBadge(priority: ticket.priority),
+                    const SizedBox(width: 6),
+                    StatusBadge(
+                      status: ticket.status,
+                      brightness: brightness,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  ticket.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ticket.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$requester · $category',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      DateFormatter.day(ticket.createdAt),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  assignee,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: ticket.assigneeName != null
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

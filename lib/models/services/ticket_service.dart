@@ -181,4 +181,21 @@ class TicketService {
 
     return () => _supabase.client.removeChannel(channel);
   }
+
+  Future<List<TicketModel>> queueTickets({
+    String? status,
+    String? priority,
+    String? categoryId,
+  }) async {
+    var q = _supabase.client.from(AppConstants.tTickets).select(
+          '*, category:categories(name), '
+          'requester:profiles!tickets_requester_id_fkey(full_name), '
+          'assignee:profiles!tickets_assigned_to_fkey(full_name)',
+        );
+    if (status != null) q = q.eq('status', status);
+    if (priority != null) q = q.eq('priority', priority);
+    if (categoryId != null) q = q.eq('category_id', categoryId);
+    final rows = await q.order('created_at', ascending: false);
+    return rows.map((e) => TicketModel.fromJson(e)).toList();
+  }
 }

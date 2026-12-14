@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../models/services/auth_service.dart';
+import '../models/services/session_service.dart';
 import '../core/utils/snackbar_helper.dart';
 import '../routes/app_routes.dart';
 
@@ -27,7 +28,9 @@ class LoginController extends GetxController {
     isLoading.value = true;
     try {
       await _authService.login(email, pass);
-      Get.offAllNamed(AppRoutes.home);
+      Get.offAllNamed(
+        SessionService.to.isAdmin ? AppRoutes.adminQueue : AppRoutes.home,
+      );
     } catch (e) {
       SnackbarHelper.error('Login gagal. Periksa kembali email dan password.');
     } finally {

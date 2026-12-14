@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../core/constants/app_constants.dart';
+import '../core/utils/snackbar_helper.dart';
+import '../models/services/auth_service.dart';
+import '../models/services/profile_service.dart';
+import '../models/services/session_service.dart';
+import '../models/user_model.dart';
+import '../routes/app_routes.dart';
+
+class ProfileController extends GetxController {
+  final ProfileService _profiles = Get.find();
+  final AuthService _auth = Get.find();
+
+  final nameController = TextEditingController();
+  final customDepartmentController = TextEditingController();
+
+  final profile = Rxn<UserModel>();
+  final selectedDepartment = AppConstants.departments.first.obs;
+  final isLoading = true.obs;
+  final isEditing = false.obs;
+  final isSaving = false.obs;
+  final error = ''.obs;
+
+  bool get isOtherDepartment => selectedDepartment.value == 'Lainnya';
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchProfile();
+  }
+
+  Future<void> fetchProfile() async {
+    isLoading.value = true;
+    error.value = '';
+    try {
+      final user = await _profiles.byId(SessionService.to.userId.value);
+      profile.value = user;
+      _syncForm(user);
+    } catch (_) {
+      error.value = 'Gagal memuat profil. Silakan coba lagi.';
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void _syncForm(UserModel user) {
+    nameController.text = user.fullName;
+    if (AppConstants.departments.contains(user.department)) {
+      selectedDepartment.value = user.department;
+      customDepartmentController.clear();
+    } else {
+      selectedDepartment.value = 'Lainnya';
+      customDepartmentController.text = user.department;
+    }
+  }
+
+  void toggleEdit() {
+    if (isEditing.value) {
+      if (profile.value != null) _syncForm(profile.value!);
+      isEditing.value = false;
+    } else {
+      if (profile.value != null) _syncForm(profile.value!);
+      isEditing.value = true;
+    }
+  }
+
+  void setDepartment(String? value) {
+    if (value != null) selectedDepartment.value = value;
+  }
+
+  Future<void> saveProfile() async {
+    final name = nameController.text.trim();
+    final dept = isOtherDepartment
+        ? customDepartmentController.text.trim()
+        : selectedDepartment.value;
+
+    if (name.isEmpty) {
+      SnackbarHelper.error('Nama lengkap wajib diisi.');
+      return;
+    }
+    if (dept.isEmpty) {
+      SnackbarHelper.error('Departemen wajib diisi.');
+      return;
+    }
+
+    isSaving.value = true;
+    try {
+      await _profiles.update(SessionService.to.userId.value, {
+        'full_name': name,
+        'department': dept,
+      });
+      await fetchProfile();
+      isEditing.value = false;
+      SnackbarHelper.success('Profil berhasil diperbarui.');
+    } catch (_) {
+      SnackbarHelper.error('Gagal menyimpan profil. Silakan coba lagi.');
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  Future<void> confirmLogout() async {
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Keluar'),
+        content: const Text('Apakah Anda yakin ingin keluar dari akun ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Get.back(result: true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    try {
+      await _auth.logout();
+      Get.offAllNamed(AppRoutes.login);
+    } catch (_) {
+      SnackbarHelper.error('Gagal keluar. Silakan coba lagi.');
+    }
+  }
+
+  @override
+  void onClose() {
+    nameController.dispose();
+    customDepartmentController.dispose();
+    super.onClose();
+  }
+}
