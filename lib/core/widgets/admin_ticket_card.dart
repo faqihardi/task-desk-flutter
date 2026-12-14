@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/ticket_model.dart';
+import '../constants/app_constants.dart';
 import '../utils/date_formatter.dart';
 import 'ticket_badges.dart';
 
@@ -25,9 +26,19 @@ class AdminTicketCard extends StatelessWidget {
         ? 'Ditangani: ${ticket.assigneeName}'
         : 'Belum diambil';
 
+    final statusLabel =
+        AppConstants.statusLabels[ticket.status] ?? ticket.status;
+    final priorityLabel =
+        AppConstants.priorityLabels[ticket.priority] ?? ticket.priority;
+
     return Semantics(
-      button: true,
-      label: 'Tiket ${ticket.ticketCode}, ${ticket.title}, $assignee',
+      button: onTap != null,
+      onTap: onTap,
+      label: 'Tiket ${ticket.ticketCode}, ${ticket.title}. '
+          'Status $statusLabel, prioritas $priorityLabel. '
+          'Pemohon $requester, kategori $category. $assignee.',
+      hint: onTap != null ? 'Ketuk dua kali untuk memproses tiket' : null,
+      excludeSemantics: true,
       child: Card(
         elevation: 2,
         child: InkWell(
@@ -87,7 +98,7 @@ class AdminTicketCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      DateFormatter.day(ticket.createdAt),
+                      DateFormatter.relative(ticket.createdAt),
                       style: textTheme.labelSmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

@@ -1,10 +1,11 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../controllers/admin_update_controller.dart';
 import '../core/constants/app_constants.dart';
+import '../core/widgets/attachment_preview.dart';
+import '../core/widgets/state_views.dart';
 import '../core/widgets/ticket_badges.dart';
 import '../models/ticket_model.dart';
 
@@ -13,8 +14,6 @@ class AdminUpdateView extends GetView<AdminUpdateController> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
 
     return Scaffold(
@@ -25,53 +24,20 @@ class AdminUpdateView extends GetView<AdminUpdateController> {
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return const Center(child: CircularProgressIndicator());
+          return const AppStateView.loading(
+            message: 'Memuat data tiket...',
+          );
         }
 
         if (controller.error.value.isNotEmpty ||
             controller.ticket.value == null) {
-          return RefreshIndicator(
+          return AppStateView.error(
+            title: 'Tiket tidak dapat dimuat',
+            message: controller.error.value.isNotEmpty
+                ? controller.error.value
+                : 'Tiket tidak ditemukan.',
+            onRetry: controller.refreshDetail,
             onRefresh: controller.refreshDetail,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.6,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            size: 48,
-                            color: colorScheme.error,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            controller.error.value.isNotEmpty
-                                ? controller.error.value
-                                : 'Tiket tidak ditemukan.',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 12),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 48),
-                            ),
-                            onPressed: controller.refreshDetail,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Coba Lagi'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           );
         }
 
@@ -136,7 +102,12 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(ticket.title, style: textTheme.titleLarge),
             const SizedBox(height: 8),
-            Text(ticket.description, style: textTheme.bodyLarge),
+            Text(
+              ticket.description.isEmpty
+                  ? 'Tanpa deskripsi'
+                  : ticket.description,
+              style: textTheme.bodyLarge,
+            ),
             const Divider(height: 24),
             Text(
               'Pemohon: ${ticket.requesterName ?? '-'}',
@@ -157,26 +128,10 @@ class _SummaryCard extends StatelessWidget {
             if (ticket.attachmentUrl != null &&
                 ticket.attachmentUrl!.isNotEmpty) ...[
               const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: CachedNetworkImage(
-                  imageUrl: ticket.attachmentUrl!,
-                  height: 160,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  placeholder: (_, _) => Container(
-                    height: 160,
-                    color: colorScheme.surfaceContainerHighest,
-                    child: const Center(child: CircularProgressIndicator()),
-                  ),
-                  errorWidget: (_, _, _) => Container(
-                    height: 160,
-                    color: colorScheme.surfaceContainerHighest,
-                    child: const Center(
-                      child: Icon(Icons.broken_image_outlined, size: 36),
-                    ),
-                  ),
-                ),
+              AttachmentPreview(
+                url: ticket.attachmentUrl!,
+                semanticLabel: 'Lampiran foto dari pemohon',
+                height: 160,
               ),
             ],
             const SizedBox(height: 12),
@@ -185,7 +140,10 @@ class _SummaryCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onViewHistory,
                 icon: const Icon(Icons.history),
-                label: const Text('Lihat Riwayat'),
+                label: const Text(
+                  'Lihat Riwayat',
+                  semanticsLabel: 'Lihat riwayat dan komentar tiket',
+                ),
               ),
             ),
           ],
@@ -208,9 +166,12 @@ class _AssignCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Tiket belum diambil',
-              style: Theme.of(context).textTheme.titleMedium,
+            Semantics(
+              header: true,
+              child: Text(
+                'Tiket belum diambil',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -219,15 +180,21 @@ class _AssignCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Obx(
-              () => FilledButton.icon(
-                onPressed: controller.isUploading.value
-                    ? null
-                    : controller.assignToMe,
-                icon: const Icon(Icons.assignment_ind_outlined),
-                label: Text(
-                  controller.isUploading.value
-                      ? 'Memproses...'
-                      : 'Ambil Tiket',
+              () => SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: controller.isUploading.value
+                      ? null
+                      : controller.assignToMe,
+                  icon: const Icon(Icons.assignment_ind_outlined),
+                  label: Text(
+                    controller.isUploading.value
+                        ? 'Memproses...'
+                        : 'Ambil Tiket',
+                  ),
                 ),
               ),
             ),
@@ -247,45 +214,53 @@ class _ClosedBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Tiket sudah ditutup oleh pemohon',
-            style: textTheme.titleMedium?.copyWith(
-              color: colorScheme.onSecondaryContainer,
+    final semanticSummary = rating != null
+        ? 'Tiket sudah ditutup oleh pemohon dengan rating $rating dari 5 bintang'
+        : 'Tiket sudah ditutup oleh pemohon';
+
+    return Semantics(
+      label: semanticSummary,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: colorScheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Tiket sudah ditutup oleh pemohon',
+              style: textTheme.titleMedium?.copyWith(
+                color: colorScheme.onSecondaryContainer,
+              ),
             ),
-          ),
-          if (rating != null) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text(
-                  'Rating: ',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSecondaryContainer,
+            if (rating != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(
+                    'Rating: ',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSecondaryContainer,
+                    ),
                   ),
-                ),
-                ...List.generate(
-                  5,
-                  (i) => Icon(
-                    i < rating! ? Icons.star : Icons.star_border,
-                    size: 18,
-                    color: i < rating!
-                        ? Colors.amber
-                        : colorScheme.onSecondaryContainer,
+                  ...List.generate(
+                    5,
+                    (i) => Icon(
+                      i < rating! ? Icons.star : Icons.star_border,
+                      size: 18,
+                      color: i < rating!
+                          ? Colors.amber
+                          : colorScheme.onSecondaryContainer,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -299,18 +274,24 @@ class _UpdateStatusForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Obx(() {
           final selected = controller.selectedStatus.value;
           final isResolved = selected == AppConstants.sResolved;
-          final busy = controller.isUploading.value;
+          final isWaiting = selected == AppConstants.sWaitingInfo;
+          final busy = controller.isBusy;
 
           return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Ubah Status', style: textTheme.titleMedium),
+              Semantics(
+                header: true,
+                child: Text('Ubah Status', style: textTheme.titleMedium),
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -318,7 +299,8 @@ class _UpdateStatusForm extends StatelessWidget {
                 children: controller.availableStatuses.map((s) {
                   final label = AppConstants.statusLabels[s] ?? s;
                   return ChoiceChip(
-                    label: Text(label),
+                    tooltip: 'Status $label',
+                    label: Text(label, semanticsLabel: 'Status $label'),
                     selected: selected == s,
                     onSelected: busy ? null : (_) => controller.selectStatus(s),
                   );
@@ -330,37 +312,95 @@ class _UpdateStatusForm extends StatelessWidget {
                 enabled: !busy,
                 minLines: 3,
                 maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: isResolved ? 'Catatan Solusi' : 'Catatan',
+                  labelText: isResolved
+                      ? 'Catatan Solusi (wajib)'
+                      : isWaiting
+                          ? 'Pertanyaan / Info yang Dibutuhkan (wajib)'
+                          : 'Catatan (opsional)',
                   hintText: isResolved
                       ? 'Tuliskan solusi yang diberikan...'
-                      : 'Tuliskan catatan tindak lanjut...',
+                      : isWaiting
+                          ? 'Jelaskan informasi tambahan yang diperlukan...'
+                          : 'Tuliskan catatan tindak lanjut...',
+                  alignLabelWithHint: true,
                 ),
               ),
               const SizedBox(height: 14),
-              Text('Foto Bukti (Opsional)', style: textTheme.bodyMedium),
+              Semantics(
+                header: true,
+                child: Text('Foto Bukti (Opsional)',
+                    style: textTheme.bodyMedium),
+              ),
               const SizedBox(height: 8),
-              if (controller.pickedImage.value != null)
-                Stack(
+              if (controller.isCompressing.value)
+                Container(
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Semantics(
+                    liveRegion: true,
+                    label: 'Mengompres foto bukti',
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 12),
+                        Text('Mengompres foto...',
+                            style: textTheme.bodyMedium),
+                      ],
+                    ),
+                  ),
+                )
+              else if (controller.pickedImage.value != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.file(
-                        controller.pickedImage.value!,
-                        height: 160,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                      ),
+                    Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            controller.pickedImage.value!,
+                            height: 160,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            semanticLabel: 'Pratinjau foto bukti penyelesaian',
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: IconButton.filled(
+                            tooltip: 'Hapus foto',
+                            onPressed: busy ? null : controller.removeImage,
+                            icon: const Icon(Icons.close),
+                          ),
+                        ),
+                      ],
                     ),
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: IconButton.filled(
-                        tooltip: 'Hapus foto',
-                        onPressed: busy ? null : controller.removeImage,
-                        icon: const Icon(Icons.close),
+                    if (controller.pickedImageInfo.value.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(Icons.compress,
+                              size: 14, color: colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Dikompres: ${controller.pickedImageInfo.value}',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                    ],
                   ],
                 )
               else
@@ -368,31 +408,50 @@ class _UpdateStatusForm extends StatelessWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
                         onPressed: busy
                             ? null
                             : () => controller.pickImage(ImageSource.camera),
                         icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Kamera'),
+                        label: const Text(
+                          'Kamera',
+                          semanticsLabel: 'Ambil foto bukti dengan kamera',
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
                         onPressed: busy
                             ? null
                             : () => controller.pickImage(ImageSource.gallery),
                         icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Galeri'),
+                        label: const Text(
+                          'Galeri',
+                          semanticsLabel: 'Pilih foto bukti dari galeri',
+                        ),
                       ),
                     ),
                   ],
                 ),
               const SizedBox(height: 16),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                ),
                 onPressed: (selected == null || busy)
                     ? null
                     : controller.submitUpdate,
-                child: Text(busy ? 'Menyimpan...' : 'Simpan Perubahan'),
+                child: Text(
+                  controller.isUploading.value
+                      ? 'Menyimpan...'
+                      : 'Simpan Perubahan',
+                ),
               ),
             ],
           );

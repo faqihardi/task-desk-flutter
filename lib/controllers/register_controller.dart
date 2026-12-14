@@ -35,6 +35,14 @@ class RegisterController extends GetxController {
       SnackbarHelper.error('Semua field wajib diisi');
       return;
     }
+    if (!GetUtils.isEmail(email)) {
+      SnackbarHelper.error('Format email tidak valid');
+      return;
+    }
+    if (pass.length < 6) {
+      SnackbarHelper.error('Password minimal 6 karakter');
+      return;
+    }
     if (isCustomDept.value && customDeptCtrl.text.trim().isEmpty) {
       SnackbarHelper.error('Nama departemen wajib diisi');
       return;

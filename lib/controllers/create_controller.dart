@@ -7,7 +7,6 @@ import 'package:image_picker/image_picker.dart';
 import '../models/category_model.dart';
 import '../models/ticket_model.dart';
 import '../models/services/category_service.dart';
-import '../models/services/supabase_service.dart';
 import '../models/services/ticket_service.dart';
 import '../models/services/session_service.dart';
 import '../core/constants/app_constants.dart';
@@ -16,70 +15,128 @@ import '../core/utils/permission_helper.dart';
 import '../core/utils/snackbar_helper.dart';
 
 class CreateController extends GetxController {
+  static const titleMin = 5;
+  static const descMin = 10;
+
+  final formKey = GlobalKey<FormState>();
   final titleCtrl = TextEditingController();
   final descCtrl = TextEditingController();
 
   final selectedCategory = Rxn<CategoryModel>();
   final selectedPriority = AppConstants.pMedium.obs;
   final photoFile = Rxn<File>();
+  final photoInfo = ''.obs;
   final isLoading = false.obs;
+  final isUploading = false.obs;
+  final isCompressing = false.obs;
+
+  final categories = <CategoryModel>[].obs;
+  final isLoadingCategories = true.obs;
+  final categoryError = ''.obs;
 
   final CategoryService _categoryService = Get.find();
   final TicketService _ticketService = Get.find();
-  final SupabaseService _supabaseService = Get.find();
-
-  final categories = <CategoryModel>[].obs;
-  final isUploading = false.obs;
 
   bool get hasChanges =>
-      titleCtrl.text.isNotEmpty ||
-      descCtrl.text.isNotEmpty ||
+      titleCtrl.text.trim().isNotEmpty ||
+      descCtrl.text.trim().isNotEmpty ||
       photoFile.value != null;
+
+  bool get isBusy => isLoading.value || isCompressing.value;
 
   @override
   void onInit() {
     super.onInit();
-    _loadCategories();
+    loadCategories();
   }
 
-  Future<void> _loadCategories() async {
+  Future<void> loadCategories() async {
+    isLoadingCategories.value = true;
+    categoryError.value = '';
     try {
       categories.value = await _categoryService.active();
-      if (categories.isNotEmpty) selectedCategory.value = categories.first;
+      if (categories.isEmpty) {
+        categoryError.value = 'Belum ada kategori aktif. Hubungi admin.';
+      } else {
+        selectedCategory.value ??= categories.first;
+      }
     } catch (_) {
-      SnackbarHelper.error('Gagal memuat kategori');
+      categoryError.value = 'Gagal memuat kategori. Periksa koneksi Anda.';
+    } finally {
+      isLoadingCategories.value = false;
     }
+  }
+
+  void selectCategory(CategoryModel? c) {
+    if (c != null) selectedCategory.value = c;
+  }
+
+  void selectPriority(String p) => selectedPriority.value = p;
+
+  // -- Validasi form (dipanggil oleh TextFormField.validator) --
+  String? validateTitle(String? v) {
+    final s = v?.trim() ?? '';
+    if (s.isEmpty) return 'Judul tiket wajib diisi';
+    if (s.length < titleMin) return 'Judul minimal $titleMin karakter';
+    return null;
+  }
+
+  String? validateDescription(String? v) {
+    final s = v?.trim() ?? '';
+    if (s.isEmpty) return 'Deskripsi wajib diisi';
+    if (s.length < descMin) {
+      return 'Jelaskan kendala minimal $descMin karakter';
+    }
+    return null;
   }
 
   Future<void> pickImage(ImageSource source) async {
+    if (isBusy) return;
     if (source == ImageSource.camera) {
       final ok = await PermissionHelper.ensureCamera();
-      if (!ok) return;
+      if (!ok) {
+        SnackbarHelper.error('Izin kamera diperlukan untuk mengambil foto.');
+        return;
+      }
     }
-    final picker = ImagePicker();
-    final img = await picker.pickImage(source: source, imageQuality: 80);
-    if (img == null) return;
-    final file = File(img.path);
-    photoFile.value = await ImageCompressor.compress(file);
+    try {
+      final img = await ImagePicker().pickImage(source: source);
+      if (img == null) return;
+      isCompressing.value = true;
+      final result = await ImageCompressor.compress(File(img.path));
+      photoFile.value = result.file;
+      photoInfo.value =
+          '${ImageCompressor.formatSize(result.originalBytes)} → '
+          '${ImageCompressor.formatSize(result.compressedBytes)}';
+    } on ImageTooLargeException catch (e) {
+      SnackbarHelper.error(e.toString());
+    } catch (_) {
+      SnackbarHelper.error('Gagal memproses foto. Coba foto lain.');
+    } finally {
+      isCompressing.value = false;
+    }
   }
 
-  void removePhoto() => photoFile.value = null;
+  void removePhoto() {
+    photoFile.value = null;
+    photoInfo.value = '';
+  }
 
   Future<void> submit() async {
+    if (isBusy) return;
     if (selectedCategory.value == null) {
       SnackbarHelper.error('Pilih kategori terlebih dahulu');
       return;
     }
-    if (titleCtrl.text.trim().isEmpty) {
-      SnackbarHelper.error('Judul tiket wajib diisi');
+    if (!(formKey.currentState?.validate() ?? false)) {
+      SnackbarHelper.error('Periksa kembali isian form');
       return;
     }
 
     isLoading.value = true;
+    isUploading.value = photoFile.value != null;
     try {
       final uid = SessionService.to.userId.value;
-
-      // buat tiket dulu agar dapat ID
       final draft = TicketModel(
         id: '',
         ticketCode: '',
@@ -92,36 +149,29 @@ class CreateController extends GetxController {
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
-      final created = await _ticketService.create(draft);
+      final bytes = await photoFile.value?.readAsBytes();
+      final created = await _ticketService.submitNew(draft, photoBytes: bytes);
 
-      // upload foto bila ada (pakai ID tiket yang sudah jadi)
-      if (photoFile.value != null) {
-        isUploading.value = true;
-        final bytes = await photoFile.value!.readAsBytes();
-        await _supabaseService.uploadAttachment(
-          uid: uid,
-          ticketId: created.id,
-          bytes: bytes,
-        );
-        isUploading.value = false;
-      }
-
-      SnackbarHelper.success(
-          'Tiket ${created.ticketCode} berhasil dibuat');
-      Get.back();
+      Get.back(result: true);
+      SnackbarHelper.success('Tiket ${created.ticketCode} berhasil dibuat');
     } catch (_) {
-      SnackbarHelper.error('Gagal membuat tiket');
+      SnackbarHelper.error(
+        isUploading.value
+            ? 'Gagal mengunggah foto atau menyimpan tiket. Coba lagi.'
+            : 'Gagal membuat tiket. Periksa koneksi lalu coba lagi.',
+      );
     } finally {
       isLoading.value = false;
+      isUploading.value = false;
     }
   }
 
   Future<bool> onWillPop() async {
+    if (isLoading.value) return false;
     if (!hasChanges) return true;
     final result = await Get.dialog<bool>(AlertDialog(
       title: const Text('Batalkan?'),
-      content:
-          const Text('Perubahan belum disimpan. Yakin ingin keluar?'),
+      content: const Text('Perubahan belum disimpan. Yakin ingin keluar?'),
       actions: [
         TextButton(
             onPressed: () => Get.back(result: false),

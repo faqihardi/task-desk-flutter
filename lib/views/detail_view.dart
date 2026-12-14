@@ -1,10 +1,11 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/detail_controller.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/date_formatter.dart';
+import '../core/widgets/attachment_preview.dart';
+import '../core/widgets/state_views.dart';
 import '../core/widgets/ticket_badges.dart';
 import '../models/ticket_log_model.dart';
 import '../models/ticket_model.dart';
@@ -26,50 +27,19 @@ class TicketDetailView extends GetView<TicketDetailController> {
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return const Center(child: CircularProgressIndicator());
+          return const AppStateView.loading(message: 'Memuat detail tiket...');
         }
 
         if (controller.error.value.isNotEmpty ||
             controller.ticket.value == null) {
-          return RefreshIndicator(
+          return AppStateView.error(
+            icon: Icons.lock_outline,
+            title: 'Tiket tidak dapat dibuka',
+            message: controller.error.value.isNotEmpty
+                ? controller.error.value
+                : 'Tiket tidak ditemukan.',
+            onRetry: controller.refreshDetail,
             onRefresh: controller.refreshDetail,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.6,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            size: 48,
-                            color: colorScheme.error,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            controller.error.value.isNotEmpty
-                                ? controller.error.value
-                                : 'Tiket tidak ditemukan.',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 12),
-                          FilledButton.icon(
-                            onPressed: controller.refreshDetail,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Coba Lagi'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           );
         }
 
@@ -92,7 +62,7 @@ class TicketDetailView extends GetView<TicketDetailController> {
                     if (ticket.attachmentUrl != null &&
                         ticket.attachmentUrl!.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      _AttachmentPreview(
+                      AttachmentPreview(
                         url: ticket.attachmentUrl!,
                         semanticLabel: 'Lampiran foto tiket',
                       ),
@@ -124,20 +94,42 @@ class TicketDetailView extends GetView<TicketDetailController> {
                       _RatingSummary(rating: ticket.rating!),
                     ],
                     const SizedBox(height: 24),
-                    Text('Aktivitas & Timeline', style: textTheme.titleMedium),
+                    Semantics(
+                      header: true,
+                      child: Text('Aktivitas & Timeline',
+                          style: textTheme.titleMedium),
+                    ),
                     const SizedBox(height: 12),
                     if (logs.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Text(
-                          'Belum ada aktivitas',
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                      const SizedBox(
+                        height: 200,
+                        child: AppStateView.empty(
+                          icon: Icons.forum_outlined,
+                          title: 'Belum ada aktivitas',
+                          message: 'Komentar dan perubahan status akan '
+                              'tampil di sini secara realtime.',
                         ),
                       )
                     else
                       ...logs.map((log) => _TimelineItem(log: log)),
+                    if (!controller.canComment) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.lock_outline,
+                              size: 16, color: colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Tiket sudah ditutup. Komentar dinonaktifkan.',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -254,79 +246,6 @@ class _MetaRow extends StatelessWidget {
   }
 }
 
-class _AttachmentPreview extends StatelessWidget {
-  final String url;
-  final String semanticLabel;
-  final double height;
-
-  const _AttachmentPreview({
-    required this.url,
-    required this.semanticLabel,
-    this.height = 180,
-  });
-
-  void _openFullScreen() {
-    Get.dialog(
-      Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Lampiran Foto'),
-          ),
-          body: Center(
-            child: InteractiveViewer(
-              child: CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.contain,
-                placeholder: (_, _) =>
-                    const Center(child: CircularProgressIndicator()),
-                errorWidget: (_, _, _) => const Icon(
-                  Icons.broken_image_outlined,
-                  size: 48,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Semantics(
-      image: true,
-      button: true,
-      label: semanticLabel,
-      child: InkWell(
-        onTap: _openFullScreen,
-        borderRadius: BorderRadius.circular(12),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: CachedNetworkImage(
-            imageUrl: url,
-            height: height,
-            width: double.infinity,
-            fit: BoxFit.cover,
-            placeholder: (_, _) => Container(
-              height: height,
-              color: colorScheme.surfaceContainerHighest,
-              child: const Center(child: CircularProgressIndicator()),
-            ),
-            errorWidget: (_, _, _) => Container(
-              height: height,
-              color: colorScheme.surfaceContainerHighest,
-              child: const Center(
-                child: Icon(Icons.broken_image_outlined, size: 36),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RatingSummary extends StatelessWidget {
   final int rating;
 
@@ -336,7 +255,10 @@ class _RatingSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
+    return Semantics(
+      label: 'Penilaian Anda: $rating dari 5 bintang',
+      excludeSemantics: true,
+      child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colorScheme.secondaryContainer,
@@ -361,6 +283,7 @@ class _RatingSummary extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -374,6 +297,12 @@ class _TimelineItem extends StatelessWidget {
         'STATUS_CHANGE' => Icons.sync_alt,
         'ASSIGNED' => Icons.person_add_alt_1,
         _ => Icons.chat_bubble_outline,
+      };
+
+  String _actionLabel() => switch (log.actionType) {
+        'STATUS_CHANGE' => 'Perubahan status',
+        'ASSIGNED' => 'Penugasan',
+        _ => 'Komentar',
       };
 
   @override
@@ -393,6 +322,7 @@ class _TimelineItem extends StatelessWidget {
               _icon(),
               size: 16,
               color: colorScheme.onSecondaryContainer,
+              semanticLabel: _actionLabel(),
             ),
           ),
           const SizedBox(width: 12),
@@ -423,7 +353,7 @@ class _TimelineItem extends StatelessWidget {
                 if (log.attachmentUrl != null &&
                     log.attachmentUrl!.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  _AttachmentPreview(
+                  AttachmentPreview(
                     url: log.attachmentUrl!,
                     semanticLabel: 'Lampiran foto aktivitas',
                     height: 120,

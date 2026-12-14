@@ -5,14 +5,13 @@ import '../controllers/admin_queue_controller.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/admin_ticket_card.dart';
+import '../core/widgets/state_views.dart';
 
 class AdminQueueView extends GetView<AdminQueueController> {
   const AdminQueueView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
 
     return Scaffold(
@@ -35,96 +34,42 @@ class AdminQueueView extends GetView<AdminQueueController> {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
+                return const AppStateView.loading(
+                    message: 'Memuat antrean tiket...');
               }
 
               if (controller.error.value.isNotEmpty) {
-                return RefreshIndicator(
-                  onRefresh: controller.fetchQueue,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.45,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.error_outline,
-                                  size: 48,
-                                  color: colorScheme.error,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  controller.error.value,
-                                  textAlign: TextAlign.center,
-                                  style: textTheme.bodyMedium,
-                                ),
-                                const SizedBox(height: 12),
-                                FilledButton.icon(
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size(0, 48),
-                                  ),
-                                  onPressed: controller.fetchQueue,
-                                  icon: const Icon(Icons.refresh),
-                                  label: const Text('Coba Lagi'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                return AppStateView.error(
+                  message: controller.error.value,
+                  onRetry: controller.fetchQueue,
+                  onRefresh: controller.refreshQueue,
                 );
               }
 
               final items = controller.tickets;
               if (items.isEmpty) {
-                final emptyText = controller.hasActiveFilter
-                    ? 'Tidak ada hasil untuk filter ini.'
-                    : 'Antrean kosong.';
-                return RefreshIndicator(
-                  onRefresh: controller.fetchQueue,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.45,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.inbox_outlined,
-                                  size: 48,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  emptyText,
-                                  textAlign: TextAlign.center,
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
+                return controller.hasActiveFilter
+                    ? AppStateView.empty(
+                        icon: Icons.filter_alt_off_outlined,
+                        title: 'Tidak ada hasil',
+                        message: 'Tidak ada tiket yang cocok dengan '
+                            'filter yang dipilih.',
+                        actionLabel: 'Reset Filter',
+                        actionIcon: Icons.filter_alt_off,
+                        onAction: controller.resetFilters,
+                        onRefresh: controller.refreshQueue,
+                      )
+                    : AppStateView.empty(
+                        icon: Icons.celebration_outlined,
+                        title: 'Antrean kosong',
+                        message: 'Belum ada tiket masuk. Tarik ke bawah '
+                            'untuk memuat ulang.',
+                        onRefresh: controller.refreshQueue,
+                      );
               }
 
               return RefreshIndicator(
-                onRefresh: controller.fetchQueue,
+                onRefresh: controller.refreshQueue,
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -213,6 +158,9 @@ class _FilterBar extends StatelessWidget {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String?>(
+                    // key memaksa rebuild agar UI ikut ter-reset saat
+                    // "Reset filter" (initialValue hanya dibaca sekali).
+                    key: ValueKey('prio-${controller.selectedPriority.value}'),
                     initialValue: controller.selectedPriority.value,
                     decoration: const InputDecoration(
                       labelText: 'Prioritas',
@@ -236,6 +184,7 @@ class _FilterBar extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: DropdownButtonFormField<String?>(
+                    key: ValueKey('cat-${controller.selectedCategoryId.value}'),
                     initialValue: controller.selectedCategoryId.value,
                     decoration: const InputDecoration(
                       labelText: 'Kategori',
@@ -265,15 +214,22 @@ class _FilterBar extends StatelessWidget {
           const SizedBox(height: 8),
           Obx(() {
             final count = controller.tickets.length;
+            final unassigned = controller.unassignedCount;
             return Row(
               children: [
-                Text(
-                  '$count tiket',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      unassigned > 0
+                          ? '$count tiket · $unassigned belum diambil'
+                          : '$count tiket',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ),
-                const Spacer(),
                 if (controller.hasActiveFilter)
                   TextButton.icon(
                     onPressed: controller.resetFilters,

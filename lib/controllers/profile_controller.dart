@@ -31,19 +31,25 @@ class ProfileController extends GetxController {
     fetchProfile();
   }
 
-  Future<void> fetchProfile() async {
-    isLoading.value = true;
+  Future<void> fetchProfile({bool silent = false}) async {
+    if (!silent) isLoading.value = true;
     error.value = '';
     try {
       final user = await _profiles.byId(SessionService.to.userId.value);
       profile.value = user;
       _syncForm(user);
     } catch (_) {
-      error.value = 'Gagal memuat profil. Silakan coba lagi.';
+      if (silent && profile.value != null) {
+        SnackbarHelper.error('Gagal memperbarui profil.');
+      } else {
+        error.value = 'Gagal memuat profil. Periksa koneksi internet Anda.';
+      }
     } finally {
       isLoading.value = false;
     }
   }
+
+  Future<void> refreshProfile() => fetchProfile(silent: true);
 
   void _syncForm(UserModel user) {
     nameController.text = user.fullName;

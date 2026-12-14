@@ -28,6 +28,7 @@ class StatusBadge extends StatelessWidget {
     final onColor = AppColors.statusOn(status, brightness);
     return Semantics(
       label: 'Status: $label',
+      excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -64,6 +65,7 @@ class PriorityBadge extends StatelessWidget {
     final color = AppColors.priority(priority);
     return Semantics(
       label: 'Prioritas: $label',
+      excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(

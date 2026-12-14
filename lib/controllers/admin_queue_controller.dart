@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../core/constants/app_constants.dart';
 import '../core/utils/snackbar_helper.dart';
 import '../models/category_model.dart';
 import '../models/services/category_service.dart';
@@ -57,12 +58,23 @@ class AdminQueueController extends GetxController {
         categoryId: selectedCategoryId.value,
       );
     } catch (_) {
-      error.value = 'Gagal memuat antrean tiket. Silakan coba lagi.';
-      if (!silent) SnackbarHelper.error(error.value);
+      if (silent && tickets.isNotEmpty) {
+        SnackbarHelper.error('Gagal memperbarui antrean tiket.');
+      } else {
+        error.value =
+            'Gagal memuat antrean tiket. Periksa koneksi internet Anda.';
+      }
     } finally {
-      if (!silent) isLoading.value = false;
+      isLoading.value = false;
     }
   }
+
+  Future<void> refreshQueue() => fetchQueue(silent: true);
+
+  /// Jumlah tiket OPEN yang belum diambil (untuk ringkasan di header).
+  int get unassignedCount => tickets
+      .where((t) => t.assignedTo == null && t.status == AppConstants.sOpen)
+      .length;
 
   void setStatus(String? status) {
     selectedStatus.value = status;

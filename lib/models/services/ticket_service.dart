@@ -1,3 +1,6 @@
+import 'dart:math';
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../ticket_model.dart';
@@ -12,7 +15,7 @@ class TicketService {
   Future<List<TicketModel>> myTickets(String uid) async {
     final rows = await _supabase.client
         .from(AppConstants.tTickets)
-        .select()
+        .select('*, requester:profiles!tickets_requester_id_fkey(full_name)')
         .eq('requester_id', uid)
         .order('created_at', ascending: false);
     return rows.map((e) => TicketModel.fromJson(e)).toList();
@@ -47,6 +50,60 @@ class TicketService {
         .single(),
   );
 
+  /// Alur lengkap pembuatan tiket oleh requester:
+  /// 1. ID tiket digenerate di client (UUID v4) agar foto bisa diunggah ke
+  ///    path `{uid}/{ticketId}/{ts}.jpg` SEBELUM insert. Ini perlu karena RLS
+  ///    `tickets_update_owner_close` melarang requester meng-update
+  ///    `attachment_url` setelah tiket dibuat.
+  /// 2. Insert tiket (status OPEN, kode TD-YYYY-NNNN dari trigger DB).
+  /// 3. Catat log awal di `ticket_logs`.
+  Future<TicketModel> submitNew(
+    TicketModel draft, {
+    Uint8List? photoBytes,
+  }) async {
+    final id = _uuidV4();
+    String? attachmentUrl;
+    if (photoBytes != null) {
+      attachmentUrl = await _supabase.uploadAttachment(
+        uid: draft.requesterId,
+        ticketId: id,
+        bytes: photoBytes,
+      );
+    }
+    final created = TicketModel.fromJson(
+      await _supabase.client
+          .from(AppConstants.tTickets)
+          .insert({
+            ...draft.toInsertJson(),
+            'id': id,
+            'attachment_url': attachmentUrl,
+          })
+          .select()
+          .single(),
+    );
+    try {
+      await _log(
+        created.id,
+        draft.requesterId,
+        'STATUS_CHANGE',
+        'Tiket dibuat dengan status ${AppConstants.statusLabels[AppConstants.sOpen]}',
+      );
+    } catch (_) {
+      // Log awal gagal tidak membatalkan tiket yang sudah tersimpan.
+    }
+    return created;
+  }
+
+  static String _uuidV4() {
+    final rnd = Random.secure();
+    final b = List<int>.generate(16, (_) => rnd.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40; // versi 4
+    b[8] = (b[8] & 0x3f) | 0x80; // varian RFC 4122
+    final h = b.map((e) => e.toRadixString(16).padLeft(2, '0')).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
+        '${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+  }
+
   Future<void> _log(
     String ticketId,
     String actorId,
@@ -68,7 +125,16 @@ class TicketService {
     String status,
     String note, {
     String? attachment,
+    Uint8List? photoBytes,
   }) async {
+    var attachmentUrl = attachment;
+    if (photoBytes != null) {
+      attachmentUrl = await _supabase.uploadAttachment(
+        uid: actorId,
+        ticketId: id,
+        bytes: photoBytes,
+      );
+    }
     final t = TicketModel.fromJson(
       await _supabase.client
           .from(AppConstants.tTickets)
@@ -77,7 +143,7 @@ class TicketService {
           .select()
           .single(),
     );
-    await _log(id, actorId, 'STATUS_CHANGE', note, attachment: attachment);
+    await _log(id, actorId, 'STATUS_CHANGE', note, attachment: attachmentUrl);
     return t;
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/list_controller.dart';
+import '../core/widgets/state_views.dart';
 import '../core/widgets/ticket_card.dart';
 
 class TicketListView extends GetView<TicketListController> {
@@ -9,9 +10,6 @@ class TicketListView extends GetView<TicketListController> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-
     return DefaultTabController(
       length: 3,
       child: Scaffold(
@@ -36,7 +34,8 @@ class TicketListView extends GetView<TicketListController> {
                   onChanged: controller.onSearchChanged,
                   decoration: InputDecoration(
                     hintText: 'Cari kode tiket atau judul...',
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const Icon(Icons.search,
+                        semanticLabel: 'Cari'),
                     suffixIcon: controller.searchQuery.value.isNotEmpty
                         ? IconButton(
                             tooltip: 'Hapus pencarian',
@@ -58,98 +57,39 @@ class TicketListView extends GetView<TicketListController> {
             Expanded(
               child: Obx(() {
                 if (controller.isLoading.value) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const AppStateView.loading(
+                      message: 'Memuat daftar tiket...');
                 }
 
                 if (controller.error.value.isNotEmpty) {
-                  return RefreshIndicator(
-                    onRefresh: controller.fetchTickets,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: [
-                        SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.5,
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.error_outline,
-                                    size: 48,
-                                    color: colorScheme.error,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    controller.error.value,
-                                    textAlign: TextAlign.center,
-                                    style: textTheme.bodyMedium,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  FilledButton.icon(
-                                    onPressed: controller.fetchTickets,
-                                    icon: const Icon(Icons.refresh),
-                                    label: const Text('Coba Lagi'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  return AppStateView.error(
+                    message: controller.error.value,
+                    onRetry: controller.fetchTickets,
+                    onRefresh: controller.refreshTickets,
                   );
                 }
 
                 final items = controller.filteredTickets;
                 if (items.isEmpty) {
-                  final emptyMessage = controller.hasActiveFilter
-                      ? 'Tidak ada tiket yang cocok dengan filter atau pencarian ini.'
-                      : 'Belum ada tiket yang diajukan.';
-                  return RefreshIndicator(
-                    onRefresh: controller.fetchTickets,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: [
-                        SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.5,
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.inbox_outlined,
-                                    size: 48,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    emptyMessage,
-                                    textAlign: TextAlign.center,
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  final searching = controller.searchQuery.value.isNotEmpty;
+                  return AppStateView.empty(
+                    icon: searching ? Icons.search_off : Icons.inbox_outlined,
+                    title: controller.emptyTitle,
+                    message: controller.emptyMessage,
+                    actionLabel: searching ? 'Hapus Pencarian' : null,
+                    actionIcon: Icons.clear,
+                    onAction: searching ? controller.clearSearch : null,
+                    onRefresh: controller.refreshTickets,
                   );
                 }
 
                 return RefreshIndicator(
-                  onRefresh: controller.fetchTickets,
+                  onRefresh: controller.refreshTickets,
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 16),
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 4),
                     itemBuilder: (_, index) {
                       final ticket = items[index];
                       return TicketCard(

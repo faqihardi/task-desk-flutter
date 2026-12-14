@@ -15,7 +15,7 @@ import '../routes/middleware/auth_middleware.dart';
 import 'app_routes.dart';
 
 abstract class AppPages {
-  static const _transition = Transition.rightToLeft;
+  static const _transition = Transition.rightToLeftWithFade;
   static const _duration = Duration(milliseconds: 300);
 
   static final pages = [

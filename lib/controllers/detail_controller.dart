@@ -19,7 +19,7 @@ class TicketDetailController extends GetxController {
   final isClosing = false.obs;
   final error = ''.obs;
 
-  late final String _ticketId;
+  String _ticketId = '';
   Future<void> Function()? _unsubscribe;
 
   bool get canComment =>
@@ -45,17 +45,26 @@ class TicketDetailController extends GetxController {
 
   Future<void> _initLoad() async {
     await refreshDetail();
-    if (error.value.isEmpty) {
-      _unsubscribe = _tickets.watchTicket(
-        _ticketId,
-        onLogsChanged: _reloadQuietly,
-        onTicketChanged: _reloadQuietly,
-      );
-    }
+  }
+
+  void _ensureSubscribed() {
+    _unsubscribe ??= _tickets.watchTicket(
+      _ticketId,
+      onLogsChanged: _reloadQuietly,
+      onTicketChanged: _reloadQuietly,
+    );
   }
 
   Future<void> refreshDetail() async {
-    isLoading.value = true;
+    if (_ticketId.isEmpty) {
+      error.value = 'ID tiket tidak valid.';
+      isLoading.value = false;
+      return;
+    }
+    // Spinner layar penuh hanya saat belum ada data; pull-to-refresh tetap
+    // menampilkan konten lama + indikator RefreshIndicator.
+    final firstLoad = ticket.value == null;
+    if (firstLoad) isLoading.value = true;
     error.value = '';
     try {
       final results = await Future.wait([
@@ -64,9 +73,14 @@ class TicketDetailController extends GetxController {
       ]);
       ticket.value = results[0] as TicketModel;
       logs.value = results[1] as List<TicketLogModel>;
+      _ensureSubscribed();
     } catch (_) {
-      error.value =
-          'Tiket tidak ditemukan atau Anda tidak memiliki akses untuk melihatnya.';
+      if (firstLoad) {
+        error.value =
+            'Tiket tidak ditemukan atau Anda tidak memiliki akses untuk melihatnya.';
+      } else {
+        SnackbarHelper.error('Gagal memperbarui detail tiket.');
+      }
     } finally {
       isLoading.value = false;
     }
@@ -88,7 +102,10 @@ class TicketDetailController extends GetxController {
   Future<void> sendComment() async {
     if (!canComment || isSending.value) return;
     final text = commentController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) {
+      SnackbarHelper.error('Komentar tidak boleh kosong.');
+      return;
+    }
 
     isSending.value = true;
     try {

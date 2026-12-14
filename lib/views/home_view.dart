@@ -4,8 +4,8 @@ import 'package:get/get.dart';
 import '../controllers/home_controller.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/state_views.dart';
 import '../core/widgets/ticket_card.dart';
-import '../routes/app_routes.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
@@ -18,18 +18,32 @@ class HomeView extends GetView<HomeController> {
         title: Text('TaskDesk', style: t.textTheme.titleLarge),
         actions: [
           IconButton(
+            tooltip: 'Semua tiket saya',
+            icon: const Icon(Icons.list_alt_outlined),
+            onPressed: controller.goToAllTickets,
+          ),
+          IconButton(
+            tooltip: 'Profil',
             icon: const Icon(Icons.person_outline),
-            onPressed: () => Get.toNamed(AppRoutes.profile),
+            onPressed: controller.goToProfile,
           ),
         ],
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return const Center(child: CircularProgressIndicator());
+          return const AppStateView.loading(message: 'Memuat tiket...');
+        }
+        if (controller.error.value.isNotEmpty) {
+          return AppStateView.error(
+            message: controller.error.value,
+            onRetry: controller.load,
+            onRefresh: controller.refreshData,
+          );
         }
         return RefreshIndicator(
-          onRefresh: controller.load,
+          onRefresh: controller.refreshData,
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             children: [
               const SizedBox(height: 8),
               _StatsRow(controller: controller, brightness: t.brightness),
@@ -38,41 +52,51 @@ class HomeView extends GetView<HomeController> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    Text('Tiket Terbaru',
-                        style: t.textTheme.titleMedium),
+                    Semantics(
+                      header: true,
+                      child: Text('Tiket Aktif Terbaru',
+                          style: t.textTheme.titleMedium),
+                    ),
                     const Spacer(),
                     TextButton(
                       onPressed: controller.goToAllTickets,
-                      child: const Text('Lihat Semua'),
+                      child: const Text('Lihat Semua',
+                          semanticsLabel: 'Lihat semua tiket'),
                     ),
                   ],
                 ),
               ),
               if (controller.recent.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    children: [
-                      Icon(Icons.inbox_outlined,
-                          size: 64, color: t.colorScheme.onSurfaceVariant),
-                      const SizedBox(height: 8),
-                      Text('Belum ada tiket',
-                          style: t.textTheme.bodyLarge?.copyWith(
-                              color: t.colorScheme.onSurfaceVariant)),
-                    ],
-                  ),
+                SizedBox(
+                  height: 280,
+                  child: controller.hasOnlyClosed
+                      ? AppStateView.empty(
+                          icon: Icons.task_alt,
+                          title: 'Semua tiket sudah selesai',
+                          message: 'Tidak ada tiket aktif. Riwayat tiket '
+                              'bisa dilihat di daftar tiket.',
+                          actionLabel: 'Lihat Riwayat',
+                          actionIcon: Icons.history,
+                          onAction: controller.goToAllTickets,
+                        )
+                      : AppStateView.empty(
+                          title: 'Belum ada tiket',
+                          message: 'Ada kendala IT? Ajukan tiket pertama '
+                              'Anda lewat tombol "Buat Tiket".',
+                        ),
                 )
               else
                 ...controller.recent.map((ticket) => TicketCard(
                       ticket: ticket,
                       onTap: () => controller.goToDetail(ticket),
                     )),
-              const SizedBox(height: 80),
+              const SizedBox(height: 88),
             ],
           ),
         );
       }),
       floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'Buat tiket baru',
         onPressed: controller.goToCreate,
         icon: const Icon(Icons.add),
         label: const Text('Buat Tiket'),
@@ -128,24 +152,28 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    return Container(
-      width: 88,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(count.toString(),
-              style: t.textTheme.headlineSmall?.copyWith(color: textColor)),
-          Text(label,
-              style: t.textTheme.labelSmall?.copyWith(color: textColor),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis),
-        ],
+    return Semantics(
+      label: '$label: $count tiket',
+      excludeSemantics: true,
+      child: Container(
+        width: 88,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(count.toString(),
+                style: t.textTheme.headlineSmall?.copyWith(color: textColor)),
+            Text(label,
+                style: t.textTheme.labelSmall?.copyWith(color: textColor),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis),
+          ],
+        ),
       ),
     );
   }

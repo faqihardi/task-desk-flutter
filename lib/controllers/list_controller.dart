@@ -24,19 +24,25 @@ class TicketListController extends GetxController {
     fetchTickets();
   }
 
-  Future<void> fetchTickets() async {
-    isLoading.value = true;
+  Future<void> fetchTickets({bool silent = false}) async {
+    if (!silent) isLoading.value = true;
     error.value = '';
     try {
       final uid = SessionService.to.userId.value;
       tickets.value = await _tickets.myTickets(uid);
     } catch (e) {
-      error.value = 'Gagal memuat daftar tiket. Silakan coba lagi.';
-      SnackbarHelper.error(error.value);
+      if (tickets.isEmpty) {
+        error.value =
+            'Gagal memuat daftar tiket. Periksa koneksi internet Anda.';
+      } else {
+        SnackbarHelper.error('Gagal memperbarui daftar tiket.');
+      }
     } finally {
       isLoading.value = false;
     }
   }
+
+  Future<void> refreshTickets() => fetchTickets(silent: true);
 
   void setTab(int index) {
     selectedTab.value = index;
@@ -74,9 +80,30 @@ class TicketListController extends GetxController {
   bool get hasActiveFilter =>
       selectedTab.value != 0 || searchQuery.value.isNotEmpty;
 
+  String get emptyTitle {
+    if (searchQuery.value.isNotEmpty) return 'Tidak ada hasil';
+    return switch (selectedTab.value) {
+      1 => 'Tidak ada tiket aktif',
+      2 => 'Belum ada tiket selesai',
+      _ => 'Belum ada tiket',
+    };
+  }
+
+  String get emptyMessage {
+    if (searchQuery.value.isNotEmpty) {
+      return 'Tidak ada tiket dengan kode atau judul '
+          '"${searchQuery.value}".';
+    }
+    return switch (selectedTab.value) {
+      1 => 'Semua tiket Anda sudah diselesaikan.',
+      2 => 'Tiket yang sudah Resolved/Closed akan muncul di sini.',
+      _ => 'Tiket yang Anda ajukan akan muncul di sini.',
+    };
+  }
+
   void openDetail(TicketModel ticket) {
     Get.toNamed(AppRoutes.ticketDetail, arguments: ticket.id)
-        ?.then((_) => fetchTickets());
+        ?.then((_) => refreshTickets());
   }
 
   @override

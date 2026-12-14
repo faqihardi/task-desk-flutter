@@ -9,26 +9,28 @@ import '../core/utils/image_compressor.dart';
 import '../core/utils/permission_helper.dart';
 import '../core/utils/snackbar_helper.dart';
 import '../models/services/session_service.dart';
-import '../models/services/supabase_service.dart';
 import '../models/services/ticket_service.dart';
 import '../models/ticket_model.dart';
 import '../routes/app_routes.dart';
 
 class AdminUpdateController extends GetxController {
   final TicketService _tickets = Get.find();
-  final SupabaseService _supabase = Get.find();
   final _picker = ImagePicker();
 
   final noteController = TextEditingController();
   final ticket = Rxn<TicketModel>();
   final selectedStatus = RxnString();
   final pickedImage = Rxn<File>();
+  final pickedImageInfo = ''.obs;
 
   final isLoading = true.obs;
   final isUploading = false.obs;
+  final isCompressing = false.obs;
   final error = ''.obs;
 
-  late final String _ticketId;
+  bool get isBusy => isUploading.value || isCompressing.value;
+
+  String _ticketId = '';
 
   bool get canAssign =>
       ticket.value != null &&
@@ -66,12 +68,22 @@ class AdminUpdateController extends GetxController {
   }
 
   Future<void> refreshDetail() async {
-    isLoading.value = true;
+    if (_ticketId.isEmpty) {
+      error.value = 'ID tiket tidak valid.';
+      isLoading.value = false;
+      return;
+    }
+    final firstLoad = ticket.value == null;
+    if (firstLoad) isLoading.value = true;
     error.value = '';
     try {
       ticket.value = await _tickets.detailById(_ticketId);
     } catch (_) {
-      error.value = 'Gagal memuat detail tiket. Silakan coba lagi.';
+      if (firstLoad) {
+        error.value = 'Gagal memuat detail tiket. Silakan coba lagi.';
+      } else {
+        SnackbarHelper.error('Gagal memperbarui detail tiket.');
+      }
     } finally {
       isLoading.value = false;
     }
@@ -104,6 +116,7 @@ class AdminUpdateController extends GetxController {
   }
 
   Future<void> pickImage(ImageSource source) async {
+    if (isBusy) return;
     if (source == ImageSource.camera) {
       final granted = await PermissionHelper.ensureCamera();
       if (!granted) {
@@ -114,15 +127,24 @@ class AdminUpdateController extends GetxController {
     try {
       final picked = await _picker.pickImage(source: source);
       if (picked == null) return;
-      final compressed = await ImageCompressor.compress(File(picked.path));
-      pickedImage.value = compressed;
+      isCompressing.value = true;
+      final result = await ImageCompressor.compress(File(picked.path));
+      pickedImage.value = result.file;
+      pickedImageInfo.value =
+          '${ImageCompressor.formatSize(result.originalBytes)} → '
+          '${ImageCompressor.formatSize(result.compressedBytes)}';
+    } on ImageTooLargeException catch (e) {
+      SnackbarHelper.error(e.toString());
     } catch (_) {
-      SnackbarHelper.error('Gagal memilih gambar.');
+      SnackbarHelper.error('Gagal memproses gambar. Coba foto lain.');
+    } finally {
+      isCompressing.value = false;
     }
   }
 
   void removeImage() {
     pickedImage.value = null;
+    pickedImageInfo.value = '';
   }
 
   Future<void> submitUpdate() async {
@@ -146,36 +168,24 @@ class AdminUpdateController extends GetxController {
     }
 
     isUploading.value = true;
-    String? attachmentUrl;
+    final hasPhoto = pickedImage.value != null;
     try {
-      if (pickedImage.value != null) {
-        final bytes = await pickedImage.value!.readAsBytes();
-        attachmentUrl = await _supabase.uploadAttachment(
-          uid: SessionService.to.userId.value,
-          ticketId: _ticketId,
-          bytes: bytes,
-        );
-      }
-    } catch (_) {
-      isUploading.value = false;
-      SnackbarHelper.error(
-        'Gagal mengunggah foto. Perubahan belum disimpan, coba lagi.',
-      );
-      return;
-    }
-
-    try {
+      final bytes = await pickedImage.value?.readAsBytes();
       await _tickets.updateStatus(
         _ticketId,
         SessionService.to.userId.value,
         targetStatus,
         note,
-        attachment: attachmentUrl,
+        photoBytes: bytes,
       );
       Get.back(result: true, closeOverlays: true);
       SnackbarHelper.success('Status tiket berhasil diperbarui.');
     } catch (_) {
-      SnackbarHelper.error('Gagal memperbarui status tiket.');
+      SnackbarHelper.error(
+        hasPhoto
+            ? 'Gagal mengunggah foto atau memperbarui status tiket. Coba lagi.'
+            : 'Gagal memperbarui status tiket.',
+      );
     } finally {
       isUploading.value = false;
     }
