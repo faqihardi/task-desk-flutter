@@ -25,7 +25,9 @@ class AuthService {
   ) async {
     try {
       await _supabase.signUp(email, password, fullName, dept);
+      debugPrint('register: signUp selesai');
       await SessionService.to.load();
+      debugPrint('register: load selesai');
     } on AuthException catch (e) {
       throw _mapAuthError(e);
     } on PostgrestException catch (e) {

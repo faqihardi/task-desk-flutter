@@ -55,10 +55,16 @@ class RegisterController extends GetxController {
     isLoading.value = true;
     try {
       await _authService.register(email, pass, name, dept);
+      debugPrint('register: sukses, kembali ke login');
       SnackbarHelper.success('Registrasi berhasil. Silakan login.');
       Get.back();
     } on AuthFailure catch (e) {
+      debugPrint('register: AuthFailure=${e.message}');
       SnackbarHelper.error(e.message);
+    } catch (e) {
+      // Jaring pengaman: jangan pernah diam tanpa notif.
+      debugPrint('register: error tak terduga=$e');
+      SnackbarHelper.error('Terjadi kesalahan. Silakan coba lagi.');
     } finally {
       isLoading.value = false;
     }
