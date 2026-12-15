@@ -35,9 +35,24 @@ class AppBinding extends Bindings {
     Get.lazyPut(() => HomeController(), fenix: true);
     Get.lazyPut(() => CreateController(), fenix: true);
     Get.lazyPut(() => TicketListController(), fenix: true);
-    Get.lazyPut(() => TicketDetailController(), fenix: true);
     Get.lazyPut(() => AdminQueueController(), fenix: true);
-    Get.lazyPut(() => AdminUpdateController(), fenix: true);
     Get.lazyPut(() => ProfileController(), fenix: true);
+  }
+}
+
+/// Detail & proses tiket didaftarkan per-route (bukan fenix) supaya tiap
+/// navigasi membaca `Get.arguments` baru dan `onClose` selalu dipanggil saat
+/// pop — mencegah tiket lama + channel realtime bocor.
+class TicketDetailBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.put(TicketDetailController());
+  }
+}
+
+class AdminUpdateBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.put(AdminUpdateController());
   }
 }

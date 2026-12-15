@@ -24,6 +24,7 @@ class LoginController extends GetxController {
       SnackbarHelper.error('Email dan password wajib diisi');
       return;
     }
+    if (isLoading.value) return; // cegah double-submit saat request masih jalan
 
     isLoading.value = true;
     try {

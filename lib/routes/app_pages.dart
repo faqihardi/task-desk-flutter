@@ -12,6 +12,7 @@ import '../views/register_view.dart';
 import '../views/splash_view.dart';
 import '../routes/middleware/admin_middleware.dart';
 import '../routes/middleware/auth_middleware.dart';
+import 'app_binding.dart';
 import 'app_routes.dart';
 
 abstract class AppPages {
@@ -59,6 +60,7 @@ abstract class AppPages {
     GetPage(
       name: AppRoutes.ticketDetail,
       page: () => const TicketDetailView(),
+      binding: TicketDetailBinding(),
       middlewares: [AuthMiddleware()],
       transition: _transition,
       transitionDuration: _duration,
@@ -73,6 +75,7 @@ abstract class AppPages {
     GetPage(
       name: AppRoutes.adminProcess,
       page: () => const AdminUpdateView(),
+      binding: AdminUpdateBinding(),
       middlewares: [AdminMiddleware()],
       transition: _transition,
       transitionDuration: _duration,

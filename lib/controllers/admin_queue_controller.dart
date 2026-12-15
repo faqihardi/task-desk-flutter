@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../core/constants/app_constants.dart';
@@ -43,21 +44,27 @@ class AdminQueueController extends GetxController {
   Future<void> _loadCategories() async {
     try {
       categories.value = await _categories.active();
-    } catch (_) {
-      // Abaikan jika kategori gagal dimuat
+    } catch (e) {
+      debugPrint('admin queue: gagal muat kategori: $e');
     }
   }
 
+  int _req = 0;
+
   Future<void> fetchQueue({bool silent = false}) async {
+    final req = ++_req;
     if (!silent) isLoading.value = true;
     error.value = '';
     try {
-      tickets.value = await _tickets.queueTickets(
+      final result = await _tickets.queueTickets(
         status: selectedStatus.value,
         priority: selectedPriority.value,
         categoryId: selectedCategoryId.value,
       );
+      if (req != _req) return; // abaikan respons basi dari request filter lama
+      tickets.value = result;
     } catch (_) {
+      if (req != _req) return;
       if (silent && tickets.isNotEmpty) {
         SnackbarHelper.error('Gagal memperbarui antrean tiket.');
       } else {
@@ -65,7 +72,7 @@ class AdminQueueController extends GetxController {
             'Gagal memuat antrean tiket. Periksa koneksi internet Anda.';
       }
     } finally {
-      isLoading.value = false;
+      if (req == _req) isLoading.value = false;
     }
   }
 

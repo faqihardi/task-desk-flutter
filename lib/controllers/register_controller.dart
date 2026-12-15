@@ -46,6 +46,7 @@ class RegisterController extends GetxController {
       SnackbarHelper.error('Nama departemen wajib diisi');
       return;
     }
+    if (isLoading.value) return; // cegah double-submit saat request masih jalan
 
     final dept = isCustomDept.value
         ? customDeptCtrl.text.trim()
