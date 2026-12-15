@@ -28,10 +28,13 @@ class SplashView extends GetView<SplashController> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ExcludeSemantics(
-                    child: Icon(
-                      Icons.support_agent,
-                      size: 64,
-                      color: t.colorScheme.primary,
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/images/tasdesk-icon.jpeg',
+                        width: 96,
+                        height: 96,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

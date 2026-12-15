@@ -176,6 +176,36 @@ class TicketService {
     return t;
   }
 
+  Future<String> uploadTicketAttachment({
+    required String uid,
+    required String ticketId,
+    required Uint8List bytes,
+  }) =>
+      _supabase.uploadAttachment(uid: uid, ticketId: ticketId, bytes: bytes);
+
+  Future<TicketModel> updateTicket(
+    String id, {
+    required String title,
+    required String description,
+    required String categoryId,
+    required String priority,
+    String? attachmentUrl,
+  }) async =>
+      TicketModel.fromJson(
+        await _supabase.client
+            .from(AppConstants.tTickets)
+            .update({
+              'title': title,
+              'description': description,
+              'category_id': categoryId,
+              'priority': priority,
+              'attachment_url': attachmentUrl,
+            })
+            .eq('id', id)
+            .select()
+            .single(),
+      );
+
   Future<void> addComment(
     String ticketId,
     String uid,
@@ -252,6 +282,7 @@ class TicketService {
     String? status,
     String? priority,
     String? categoryId,
+    String? search,
   }) async {
     var q = _supabase.client.from(AppConstants.tTickets).select(
           '*, category:categories(name), '
@@ -261,6 +292,17 @@ class TicketService {
     if (status != null) q = q.eq('status', status);
     if (priority != null) q = q.eq('priority', priority);
     if (categoryId != null) q = q.eq('category_id', categoryId);
+    final keyword = search?.trim();
+    if (keyword != null && keyword.isNotEmpty) {
+      final s = keyword
+          .replaceAll(',', ' ')
+          .replaceAll('(', ' ')
+          .replaceAll(')', ' ')
+          .replaceAll('%', ' ');
+      q = q.or(
+        'title.ilike.%$s%,ticket_code.ilike.%$s%,description.ilike.%$s%',
+      );
+    }
     final rows = await q.order('created_at', ascending: false);
     return rows.map((e) => TicketModel.fromJson(e)).toList();
   }

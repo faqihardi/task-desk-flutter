@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../models/services/auth_service.dart';
+import '../models/services/session_service.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/snackbar_helper.dart';
+import '../routes/app_routes.dart';
 
 class RegisterController extends GetxController {
   final nameCtrl = TextEditingController();
@@ -55,9 +57,19 @@ class RegisterController extends GetxController {
     isLoading.value = true;
     try {
       await _authService.register(email, pass, name, dept);
-      debugPrint('register: sukses, kembali ke login');
-      SnackbarHelper.success('Registrasi berhasil. Silakan login.');
-      Get.back();
+      debugPrint('register: sukses');
+      if (SessionService.to.isLoggedIn) {
+        Get.offAllNamed(
+          SessionService.to.isAdmin ? AppRoutes.adminQueue : AppRoutes.home,
+        );
+        SnackbarHelper.success('Registrasi berhasil. Selamat datang!');
+      } else {
+        // Email confirmation aktif: belum ada sesi, arahkan ke login.
+        SnackbarHelper.success(
+          'Registrasi berhasil. Silakan cek email untuk konfirmasi, lalu login.',
+        );
+        Get.offAllNamed(AppRoutes.login);
+      }
     } on AuthFailure catch (e) {
       debugPrint('register: AuthFailure=${e.message}');
       SnackbarHelper.error(e.message);

@@ -46,7 +46,12 @@ class AdminUpdateView extends GetView<AdminUpdateController> {
           onRefresh: controller.refreshDetail,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              16 + MediaQuery.viewPaddingOf(context).bottom,
+            ),
             children: [
               _SummaryCard(
                 ticket: ticket,

@@ -6,6 +6,7 @@ import '../core/utils/snackbar_helper.dart';
 import '../models/services/auth_service.dart';
 import '../models/services/profile_service.dart';
 import '../models/services/session_service.dart';
+import '../models/services/ticket_seen_service.dart';
 import '../models/user_model.dart';
 import '../routes/app_routes.dart';
 import 'admin_queue_controller.dart';
@@ -101,6 +102,7 @@ class ProfileController extends GetxController {
         'full_name': name,
         'department': dept,
       });
+      SessionService.to.fullName.value = name;
       await fetchProfile();
       isEditing.value = false;
       SnackbarHelper.success('Profil berhasil diperbarui.');
@@ -114,17 +116,36 @@ class ProfileController extends GetxController {
   Future<void> confirmLogout() async {
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Keluar'),
+        titlePadding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
+        title: Row(
+          children: [
+            const Expanded(child: Text('Keluar')),
+            IconButton(
+              tooltip: 'Tutup dialog',
+              onPressed: () => Get.back(result: false),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
         content: const Text('Apakah Anda yakin ingin keluar dari akun ini?'),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            onPressed: () => Get.back(result: true),
-            child: const Text('Keluar'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Get.back(result: false),
+                  child: const Text('Batal'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Get.back(result: true),
+                  child: const Text('Keluar'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -143,6 +164,9 @@ class ProfileController extends GetxController {
   /// Buang controller yang menyimpan data user agar akun berikutnya yang login
   /// di perangkat yang sama tidak melihat tiket/profil user sebelumnya.
   void _resetDataControllers() {
+    if (Get.isRegistered<TicketSeenService>()) {
+      Get.find<TicketSeenService>().clear();
+    }
     if (Get.isRegistered<HomeController>()) {
       Get.delete<HomeController>(force: true);
     }

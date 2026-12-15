@@ -7,6 +7,7 @@ import '../core/utils/date_formatter.dart';
 import '../core/widgets/attachment_preview.dart';
 import '../core/widgets/state_views.dart';
 import '../core/widgets/ticket_badges.dart';
+
 import '../models/ticket_log_model.dart';
 import '../models/ticket_model.dart';
 
@@ -53,11 +54,18 @@ class TicketDetailView extends GetView<TicketDetailController> {
                 onRefresh: controller.refreshDetail,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    16 + MediaQuery.viewPaddingOf(context).bottom,
+                  ),
                   children: [
                     _HeaderSection(
                       ticket: ticket,
                       brightness: brightness,
+                      canEdit: controller.canEdit,
+                      onEdit: controller.openEdit,
                     ),
                     if (ticket.attachmentUrl != null &&
                         ticket.attachmentUrl!.isNotEmpty) ...[
@@ -145,10 +153,14 @@ class TicketDetailView extends GetView<TicketDetailController> {
 class _HeaderSection extends StatelessWidget {
   final TicketModel ticket;
   final Brightness brightness;
+  final bool canEdit;
+  final VoidCallback onEdit;
 
   const _HeaderSection({
     required this.ticket,
     required this.brightness,
+    required this.canEdit,
+    required this.onEdit,
   });
 
   @override
@@ -163,12 +175,26 @@ class _HeaderSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                StatusBadge(status: ticket.status, brightness: brightness),
-                PriorityBadge(priority: ticket.priority),
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      StatusBadge(status: ticket.status, brightness: brightness),
+                      PriorityBadge(priority: ticket.priority),
+                    ],
+                  ),
+                ),
+                if (canEdit)
+                  IconButton(
+                    tooltip: 'Edit tiket',
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                    visualDensity: VisualDensity.compact,
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -197,7 +223,7 @@ class _HeaderSection extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             _MetaRow(
-              label: 'Diperbarui',
+              label: 'Terakhir diperbarui',
               value: DateFormatter.full(ticket.updatedAt),
               valueColor: colorScheme.onSurfaceVariant,
             ),
@@ -349,15 +375,6 @@ class _TimelineItem extends StatelessWidget {
                 if (log.message.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(log.message, style: textTheme.bodyMedium),
-                ],
-                if (log.attachmentUrl != null &&
-                    log.attachmentUrl!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  AttachmentPreview(
-                    url: log.attachmentUrl!,
-                    semanticLabel: 'Lampiran foto aktivitas',
-                    height: 120,
-                  ),
                 ],
               ],
             ),

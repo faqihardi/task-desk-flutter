@@ -9,7 +9,13 @@ import 'ticket_badges.dart';
 class TicketCard extends StatelessWidget {
   final TicketModel ticket;
   final VoidCallback? onTap;
-  const TicketCard({super.key, required this.ticket, this.onTap});
+  final bool showUpdateDot;
+  const TicketCard({
+    super.key,
+    required this.ticket,
+    this.onTap,
+    this.showUpdateDot = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -47,10 +53,29 @@ class TicketCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(ticket.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.textTheme.titleMedium),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(ticket.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.textTheme.titleMedium),
+                    ),
+                    if (showUpdateDot) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        margin: const EdgeInsets.only(top: 4),
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: t.colorScheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
                 const SizedBox(height: 4),
                 Text(
                     ticket.description.isEmpty

@@ -94,6 +94,7 @@ class TicketListView extends GetView<TicketListController> {
                       final ticket = items[index];
                       return TicketCard(
                         ticket: ticket,
+                        showUpdateDot: controller.hasUnread(ticket),
                         onTap: () => controller.openDetail(ticket),
                       );
                     },

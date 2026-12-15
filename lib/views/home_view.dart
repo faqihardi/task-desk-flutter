@@ -6,6 +6,7 @@ import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/state_views.dart';
 import '../core/widgets/ticket_card.dart';
+import '../models/services/session_service.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
@@ -15,7 +16,24 @@ class HomeView extends GetView<HomeController> {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text('TaskDesk', style: t.textTheme.titleLarge),
+        toolbarHeight: 64,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('TaskDesk', style: t.textTheme.titleLarge),
+            Obx(
+              () => Text(
+                'Halo, ${SessionService.to.displayName}!',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.textTheme.bodyMedium?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Semua tiket saya',
@@ -88,6 +106,7 @@ class HomeView extends GetView<HomeController> {
               else
                 ...controller.recent.map((ticket) => TicketCard(
                       ticket: ticket,
+                      showUpdateDot: controller.hasUnread(ticket),
                       onTap: () => controller.goToDetail(ticket),
                     )),
               const SizedBox(height: 88),

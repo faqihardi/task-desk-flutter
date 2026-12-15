@@ -5,11 +5,14 @@ import '../core/constants/app_constants.dart';
 import '../core/utils/snackbar_helper.dart';
 import '../models/services/session_service.dart';
 import '../models/services/ticket_service.dart';
+import '../models/services/ticket_seen_service.dart';
 import '../models/ticket_log_model.dart';
 import '../models/ticket_model.dart';
+import '../routes/app_routes.dart';
 
 class TicketDetailController extends GetxController {
   final TicketService _tickets = Get.find();
+  final TicketSeenService _seen = Get.find();
 
   final commentController = TextEditingController();
   final ticket = Rxn<TicketModel>();
@@ -17,6 +20,7 @@ class TicketDetailController extends GetxController {
   final isLoading = true.obs;
   final isSending = false.obs;
   final isClosing = false.obs;
+  final isSavingEdit = false.obs;
   final error = ''.obs;
 
   String _ticketId = '';
@@ -28,6 +32,11 @@ class TicketDetailController extends GetxController {
   bool get canClose =>
       ticket.value != null &&
       ticket.value!.status == AppConstants.sResolved &&
+      ticket.value!.requesterId == SessionService.to.userId.value;
+
+  bool get canEdit =>
+      ticket.value != null &&
+      ticket.value!.status == AppConstants.sOpen &&
       ticket.value!.requesterId == SessionService.to.userId.value;
 
   @override
@@ -71,8 +80,10 @@ class TicketDetailController extends GetxController {
         _tickets.detailById(_ticketId),
         _tickets.detailLogs(_ticketId),
       ]);
-      ticket.value = results[0] as TicketModel;
+      final t = results[0] as TicketModel;
+      ticket.value = t;
       logs.value = results[1] as List<TicketLogModel>;
+      _seen.markSeen(t);
       _ensureSubscribed();
     } catch (_) {
       if (firstLoad) {
@@ -92,8 +103,10 @@ class TicketDetailController extends GetxController {
         _tickets.detailById(_ticketId),
         _tickets.detailLogs(_ticketId),
       ]);
-      ticket.value = results[0] as TicketModel;
+      final t = results[0] as TicketModel;
+      ticket.value = t;
       logs.value = results[1] as List<TicketLogModel>;
+      _seen.markSeen(t);
     } catch (_) {
       // Abaikan error sinkronisasi latar belakang
     }
@@ -124,13 +137,31 @@ class TicketDetailController extends GetxController {
     }
   }
 
+  void openEdit() {
+    if (!canEdit) return;
+    Get.toNamed(AppRoutes.ticketEdit, arguments: _ticketId)
+        ?.then((result) {
+      if (result == true) _reloadQuietly();
+    });
+  }
+
   Future<void> openCloseDialog() async {
     if (!canClose || isClosing.value) return;
     final selectedRating = 0.obs;
 
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Tutup Tiket'),
+        titlePadding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
+        title: Row(
+          children: [
+            const Expanded(child: Text('Tutup Tiket')),
+            IconButton(
+              tooltip: 'Tutup dialog',
+              onPressed: () => Get.back(result: false),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,18 +190,28 @@ class TicketDetailController extends GetxController {
             ),
           ],
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: const Text('Batal'),
-          ),
-          Obx(
-            () => FilledButton(
-              onPressed: selectedRating.value > 0
-                  ? () => Get.back(result: true)
-                  : null,
-              child: const Text('Tutup Tiket'),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Get.back(result: false),
+                  child: const Text('Batal'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Obx(
+                  () => FilledButton(
+                    onPressed: selectedRating.value > 0
+                        ? () => Get.back(result: true)
+                        : null,
+                    child: const Text('Tutup Tiket'),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

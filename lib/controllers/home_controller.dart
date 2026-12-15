@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../models/ticket_model.dart';
 import '../models/services/ticket_service.dart';
 import '../models/services/session_service.dart';
+import '../models/services/ticket_seen_service.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/snackbar_helper.dart';
 import '../routes/app_routes.dart';
@@ -13,6 +14,7 @@ class HomeController extends GetxController {
   final error = ''.obs;
 
   final TicketService _ticketService = Get.find();
+  final TicketSeenService _seen = Get.find();
 
   @override
   void onInit() {
@@ -49,11 +51,15 @@ class HomeController extends GetxController {
   /// Semua tiket sudah CLOSED → beda pesan dengan "belum pernah buat tiket".
   bool get hasOnlyClosed => tickets.isNotEmpty && recent.isEmpty;
 
+  bool hasUnread(TicketModel t) => _seen.hasUnreadUpdate(t);
+
   void goToCreate() =>
       Get.toNamed(AppRoutes.ticketCreate)?.then((_) => refreshData());
-  void goToDetail(TicketModel t) =>
-      Get.toNamed(AppRoutes.ticketDetail, arguments: t.id)
-          ?.then((_) => refreshData());
+  void goToDetail(TicketModel t) {
+    _seen.markSeen(t);
+    Get.toNamed(AppRoutes.ticketDetail, arguments: t.id)
+        ?.then((_) => refreshData());
+  }
   void goToAllTickets() =>
       Get.toNamed(AppRoutes.tickets)?.then((_) => refreshData());
   void goToProfile() => Get.toNamed(AppRoutes.profile);

@@ -8,11 +8,13 @@ import 'ticket_badges.dart';
 class AdminTicketCard extends StatelessWidget {
   final TicketModel ticket;
   final VoidCallback? onTap;
+  final bool showUpdateDot;
 
   const AdminTicketCard({
     super.key,
     required this.ticket,
     this.onTap,
+    this.showUpdateDot = false,
   });
 
   @override
@@ -68,11 +70,30 @@ class AdminTicketCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  ticket.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleMedium,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        ticket.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium,
+                      ),
+                    ),
+                    if (showUpdateDot) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        margin: const EdgeInsets.only(top: 4),
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(

@@ -6,10 +6,12 @@ import '../models/services/ticket_service.dart';
 import '../models/services/category_service.dart';
 import '../models/services/profile_service.dart';
 import '../models/services/session_service.dart';
+import '../models/services/ticket_seen_service.dart';
 import '../controllers/admin_queue_controller.dart';
 import '../controllers/admin_update_controller.dart';
 import '../controllers/create_controller.dart';
 import '../controllers/detail_controller.dart';
+import '../controllers/edit_ticket_controller.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/list_controller.dart';
 import '../controllers/login_controller.dart';
@@ -27,6 +29,7 @@ class AppBinding extends Bindings {
     Get.lazyPut(() => CategoryService(Get.find()), fenix: true);
     Get.lazyPut(() => ProfileService(Get.find()), fenix: true);
     Get.put(SessionService(), permanent: true);
+    Get.put(TicketSeenService(), permanent: true);
 
     // controllers
     Get.put(SplashController());
@@ -54,5 +57,12 @@ class AdminUpdateBinding extends Bindings {
   @override
   void dependencies() {
     Get.put(AdminUpdateController());
+  }
+}
+
+class EditTicketBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.put(EditTicketController());
   }
 }

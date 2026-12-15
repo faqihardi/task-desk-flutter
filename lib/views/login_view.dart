@@ -20,10 +20,10 @@ class LoginView extends GetView<LoginController> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ExcludeSemantics(
-                    child: Icon(
-                      Icons.support_agent,
-                      size: 64,
-                      color: t.colorScheme.primary,
+                    child: Image.asset(
+                      'assets/images/tasdeks-siluet-hitam.png',
+                      height: 88,
+                      fit: BoxFit.contain,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -88,19 +88,9 @@ class LoginView extends GetView<LoginController> {
                       onPressed: controller.isLoading.value
                           ? null
                           : controller.login,
-                      child: controller.isLoading.value
-                          ? Semantics(
-                              liveRegion: true,
-                              label: 'Sedang masuk',
-                              child: SizedBox.square(
-                                dimension: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: t.colorScheme.onSurface,
-                                ),
-                              ),
-                            )
-                          : const Text('Masuk'),
+                      child: Text(
+                        controller.isLoading.value ? 'Memproses...' : 'Masuk',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

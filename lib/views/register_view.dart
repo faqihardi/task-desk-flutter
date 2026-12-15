@@ -21,10 +21,10 @@ class RegisterView extends GetView<RegisterController> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ExcludeSemantics(
-                    child: Icon(
-                      Icons.person_add,
-                      size: 64,
-                      color: t.colorScheme.primary,
+                    child: Image.asset(
+                      'assets/images/tasdeks-siluet-hitam.png',
+                      height: 88,
+                      fit: BoxFit.contain,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -132,19 +132,9 @@ class RegisterView extends GetView<RegisterController> {
                       onPressed: controller.isLoading.value
                           ? null
                           : controller.register,
-                      child: controller.isLoading.value
-                          ? Semantics(
-                              liveRegion: true,
-                              label: 'Mendaftarkan akun',
-                              child: SizedBox.square(
-                                dimension: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: t.colorScheme.onSurface,
-                                ),
-                              ),
-                            )
-                          : const Text('Daftar'),
+                      child: Text(
+                        controller.isLoading.value ? 'Memproses...' : 'Daftar',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

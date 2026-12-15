@@ -10,11 +10,13 @@ import '../core/utils/permission_helper.dart';
 import '../core/utils/snackbar_helper.dart';
 import '../models/services/session_service.dart';
 import '../models/services/ticket_service.dart';
+import '../models/services/ticket_seen_service.dart';
 import '../models/ticket_model.dart';
 import '../routes/app_routes.dart';
 
 class AdminUpdateController extends GetxController {
   final TicketService _tickets = Get.find();
+  final TicketSeenService _seen = Get.find();
   final _picker = ImagePicker();
 
   final noteController = TextEditingController();
@@ -77,7 +79,9 @@ class AdminUpdateController extends GetxController {
     if (firstLoad) isLoading.value = true;
     error.value = '';
     try {
-      ticket.value = await _tickets.detailById(_ticketId);
+      final t = await _tickets.detailById(_ticketId);
+      ticket.value = t;
+      _seen.markSeen(t);
     } catch (_) {
       if (firstLoad) {
         error.value = 'Gagal memuat detail tiket. Silakan coba lagi.';

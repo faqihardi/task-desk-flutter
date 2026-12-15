@@ -171,15 +171,37 @@ class CreateController extends GetxController {
     if (isLoading.value) return false;
     if (!hasChanges) return true;
     final result = await Get.dialog<bool>(AlertDialog(
-      title: const Text('Batalkan?'),
-      content: const Text('Perubahan belum disimpan. Yakin ingin keluar?'),
-      actions: [
-        TextButton(
+      titlePadding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
+      title: Row(
+        children: [
+          const Expanded(child: Text('Batalkan?')),
+          IconButton(
+            tooltip: 'Tutup dialog',
             onPressed: () => Get.back(result: false),
-            child: const Text('Lanjut Isi')),
-        TextButton(
-            onPressed: () => Get.back(result: true),
-            child: const Text('Keluar')),
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ),
+      content: const Text('Perubahan belum disimpan. Yakin ingin keluar?'),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Get.back(result: false),
+                child: const Text('Lanjut Isi'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton(
+                onPressed: () => Get.back(result: true),
+                child: const Text('Keluar'),
+              ),
+            ),
+          ],
+        ),
       ],
     ));
     return result ?? false;

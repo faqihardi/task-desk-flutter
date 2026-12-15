@@ -6,6 +6,7 @@ import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/admin_ticket_card.dart';
 import '../core/widgets/state_views.dart';
+import '../models/services/session_service.dart';
 
 class AdminQueueView extends GetView<AdminQueueController> {
   const AdminQueueView({super.key});
@@ -18,6 +19,22 @@ class AdminQueueView extends GetView<AdminQueueController> {
       appBar: AppBar(
         title: const Text('Antrean Tiket'),
         actions: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 170),
+              child: Obx(
+                () => Text(
+                  'Halo, ${SessionService.to.displayName}!',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Profil',
             onPressed: controller.openProfile,
@@ -25,13 +42,16 @@ class AdminQueueView extends GetView<AdminQueueController> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _FilterBar(
-            controller: controller,
-            brightness: brightness,
-          ),
-          Expanded(
+      body: GestureDetector(
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: Column(
+          children: [
+            _FilterBar(
+              controller: controller,
+              brightness: brightness,
+            ),
+            Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
                 return const AppStateView.loading(
@@ -79,6 +99,7 @@ class AdminQueueView extends GetView<AdminQueueController> {
                     final ticket = items[index];
                     return AdminTicketCard(
                       ticket: ticket,
+                      showUpdateDot: controller.hasUnread(ticket),
                       onTap: () => controller.openProcess(ticket),
                     );
                   },
@@ -87,6 +108,7 @@ class AdminQueueView extends GetView<AdminQueueController> {
             }),
           ),
         ],
+        ),
       ),
     );
   }
@@ -111,6 +133,27 @@ class _FilterBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          TextField(
+            controller: controller.searchCtrl,
+            onChanged: controller.onSearchChanged,
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Cari judul, kode, atau deskripsi...',
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+              suffixIcon: Obx(
+                () => controller.searchQuery.value.trim().isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: 'Hapus pencarian',
+                        onPressed: controller.clearSearch,
+                        icon: const Icon(Icons.close),
+                      ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           SizedBox(
             height: 40,
             child: Obx(() {

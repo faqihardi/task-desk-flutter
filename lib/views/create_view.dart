@@ -53,9 +53,13 @@ class _CreateForm extends StatelessWidget {
     final t = Theme.of(context);
     return Form(
       key: controller.formKey,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -116,7 +120,6 @@ class _CreateForm extends StatelessWidget {
               decoration: const InputDecoration(
                 labelText: 'Judul',
                 hintText: 'Contoh: Printer lab 3 tidak bisa mencetak',
-                prefixIcon: Icon(Icons.title),
               ),
             ),
             const SizedBox(height: 8),
@@ -133,7 +136,6 @@ class _CreateForm extends StatelessWidget {
                 labelText: 'Deskripsi',
                 hintText: 'Jelaskan kendala, lokasi, dan langkah yang '
                     'sudah dicoba',
-                prefixIcon: Icon(Icons.description_outlined),
                 alignLabelWithHint: true,
               ),
             ),
@@ -246,25 +248,13 @@ class _CreateForm extends StatelessWidget {
                   style:
                       FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: controller.isBusy ? null : controller.submit,
-                  child: controller.isLoading.value
-                      ? Semantics(
-                          liveRegion: true,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: t.colorScheme.onSurface)),
-                              const SizedBox(width: 8),
-                              Text(controller.isUploading.value
-                                  ? 'Mengunggah foto...'
-                                  : 'Menyimpan...'),
-                            ],
-                          ),
-                        )
-                      : const Text('Kirim Tiket'),
+                  child: Text(
+                    controller.isLoading.value
+                        ? (controller.isUploading.value
+                            ? 'Mengunggah foto...'
+                            : 'Menyimpan...')
+                        : 'Kirim Tiket',
+                  ),
                 )),
           ],
         ),

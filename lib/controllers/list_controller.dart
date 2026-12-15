@@ -5,11 +5,13 @@ import '../core/constants/app_constants.dart';
 import '../core/utils/snackbar_helper.dart';
 import '../models/services/session_service.dart';
 import '../models/services/ticket_service.dart';
+import '../models/services/ticket_seen_service.dart';
 import '../models/ticket_model.dart';
 import '../routes/app_routes.dart';
 
 class TicketListController extends GetxController {
   final TicketService _tickets = Get.find();
+  final TicketSeenService _seen = Get.find();
 
   final searchController = TextEditingController();
   final tickets = <TicketModel>[].obs;
@@ -80,6 +82,8 @@ class TicketListController extends GetxController {
   bool get hasActiveFilter =>
       selectedTab.value != 0 || searchQuery.value.isNotEmpty;
 
+  bool hasUnread(TicketModel t) => _seen.hasUnreadUpdate(t);
+
   String get emptyTitle {
     if (searchQuery.value.isNotEmpty) return 'Tidak ada hasil';
     return switch (selectedTab.value) {
@@ -102,6 +106,7 @@ class TicketListController extends GetxController {
   }
 
   void openDetail(TicketModel ticket) {
+    _seen.markSeen(ticket);
     Get.toNamed(AppRoutes.ticketDetail, arguments: ticket.id)
         ?.then((_) => refreshTickets());
   }
