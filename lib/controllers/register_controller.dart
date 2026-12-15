@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import '../models/services/auth_service.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/snackbar_helper.dart';
-import '../routes/app_routes.dart';
 
 class RegisterController extends GetxController {
   final nameCtrl = TextEditingController();
@@ -47,6 +46,7 @@ class RegisterController extends GetxController {
       SnackbarHelper.error('Nama departemen wajib diisi');
       return;
     }
+    if (isLoading.value) return; // cegah double-submit saat request masih jalan
 
     final dept = isCustomDept.value
         ? customDeptCtrl.text.trim()
@@ -55,16 +55,22 @@ class RegisterController extends GetxController {
     isLoading.value = true;
     try {
       await _authService.register(email, pass, name, dept);
+      debugPrint('register: sukses, kembali ke login');
       SnackbarHelper.success('Registrasi berhasil. Silakan login.');
-      Get.offAllNamed(AppRoutes.login);
+      Get.back();
+    } on AuthFailure catch (e) {
+      debugPrint('register: AuthFailure=${e.message}');
+      SnackbarHelper.error(e.message);
     } catch (e) {
-      SnackbarHelper.error('Registrasi gagal. Coba email lain.');
+      // Jaring pengaman: jangan pernah diam tanpa notif.
+      debugPrint('register: error tak terduga=$e');
+      SnackbarHelper.error('Terjadi kesalahan. Silakan coba lagi.');
     } finally {
       isLoading.value = false;
     }
   }
 
-  void goToLogin() => Get.offAllNamed(AppRoutes.login);
+  void goToLogin() => Get.back();
 
   @override
   void onClose() {

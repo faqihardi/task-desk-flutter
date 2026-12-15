@@ -24,6 +24,7 @@ class LoginController extends GetxController {
       SnackbarHelper.error('Email dan password wajib diisi');
       return;
     }
+    if (isLoading.value) return; // cegah double-submit saat request masih jalan
 
     isLoading.value = true;
     try {
@@ -31,8 +32,8 @@ class LoginController extends GetxController {
       Get.offAllNamed(
         SessionService.to.isAdmin ? AppRoutes.adminQueue : AppRoutes.home,
       );
-    } catch (e) {
-      SnackbarHelper.error('Login gagal. Periksa kembali email dan password.');
+    } on AuthFailure catch (e) {
+      SnackbarHelper.error(e.message);
     } finally {
       isLoading.value = false;
     }

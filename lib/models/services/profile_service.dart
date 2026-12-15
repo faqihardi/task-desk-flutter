@@ -6,13 +6,15 @@ class ProfileService {
   final SupabaseService _supabase;
   ProfileService(this._supabase);
 
-  Future<UserModel> byId(String id) async => UserModel.fromJson(
-    await _supabase.client
+  Future<UserModel> byId(String id) async {
+    final row = await _supabase.client
         .from(AppConstants.tProfiles)
         .select()
         .eq('id', id)
-        .single(),
-  );
+        .maybeSingle();
+    if (row == null) throw Exception('Profil belum tersedia');
+    return UserModel.fromJson(row);
+  }
 
   Future<UserModel> update(String id, Map<String, dynamic> patch) async =>
       UserModel.fromJson(

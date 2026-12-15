@@ -8,6 +8,9 @@ import '../models/services/profile_service.dart';
 import '../models/services/session_service.dart';
 import '../models/user_model.dart';
 import '../routes/app_routes.dart';
+import 'admin_queue_controller.dart';
+import 'home_controller.dart';
+import 'list_controller.dart';
 
 class ProfileController extends GetxController {
   final ProfileService _profiles = Get.find();
@@ -91,6 +94,7 @@ class ProfileController extends GetxController {
       return;
     }
 
+    if (isSaving.value) return;
     isSaving.value = true;
     try {
       await _profiles.update(SessionService.to.userId.value, {
@@ -129,9 +133,27 @@ class ProfileController extends GetxController {
     if (confirmed != true) return;
     try {
       await _auth.logout();
+      _resetDataControllers();
       Get.offAllNamed(AppRoutes.login);
     } catch (_) {
       SnackbarHelper.error('Gagal keluar. Silakan coba lagi.');
+    }
+  }
+
+  /// Buang controller yang menyimpan data user agar akun berikutnya yang login
+  /// di perangkat yang sama tidak melihat tiket/profil user sebelumnya.
+  void _resetDataControllers() {
+    if (Get.isRegistered<HomeController>()) {
+      Get.delete<HomeController>(force: true);
+    }
+    if (Get.isRegistered<TicketListController>()) {
+      Get.delete<TicketListController>(force: true);
+    }
+    if (Get.isRegistered<AdminQueueController>()) {
+      Get.delete<AdminQueueController>(force: true);
+    }
+    if (Get.isRegistered<ProfileController>()) {
+      Get.delete<ProfileController>(force: true);
     }
   }
 

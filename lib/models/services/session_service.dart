@@ -11,6 +11,15 @@ class SessionService extends GetxService {
   bool get isLoggedIn => userId.value.isNotEmpty;
   bool get isAdmin => role.value == 'admin';
 
+  @override
+  void onInit() {
+    super.onInit();
+    // Sesi kedaluwarsa / sign-out dari perangkat lain → bersihkan state lokal.
+    Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.signedOut) clear();
+    });
+  }
+
   Future<void> load() async {
     final session = Supabase.instance.client.auth.currentSession;
     if (session == null) {

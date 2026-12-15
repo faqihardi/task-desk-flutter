@@ -154,7 +154,8 @@ class CreateController extends GetxController {
 
       Get.back(result: true);
       SnackbarHelper.success('Tiket ${created.ticketCode} berhasil dibuat');
-    } catch (_) {
+    } catch (e) {
+      debugPrint('submit ticket: $e');
       SnackbarHelper.error(
         isUploading.value
             ? 'Gagal mengunggah foto atau menyimpan tiket. Coba lagi.'

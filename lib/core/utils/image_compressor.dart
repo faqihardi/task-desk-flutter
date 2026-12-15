@@ -35,6 +35,7 @@ class ImageCompressor {
     final stamp = DateTime.now().millisecondsSinceEpoch;
 
     File? best;
+    final tempFiles = <File>[];
     for (final quality in const [75, 60, 45]) {
       final target = '$dir/td_${stamp}_q$quality.jpg';
       XFile? out;
@@ -52,12 +53,23 @@ class ImageCompressor {
         out = null;
       }
       if (out == null) break;
-      best = File(out.path);
+      final f = File(out.path);
+      tempFiles.add(f);
+      best = f;
       if (await best.length() <= maxBytes) break;
     }
 
     // Fallback: plugin gagal (format tak didukung) → pakai file asli bila kecil.
     final result = best ?? file;
+    for (final f in tempFiles) {
+      if (f.path != result.path) {
+        try {
+          f.delete();
+        } catch (_) {
+          // Temp yang tak terhapus akan dibersihkan OS.
+        }
+      }
+    }
     final size = await result.length();
     if (size > maxBytes) throw const ImageTooLargeException();
 
