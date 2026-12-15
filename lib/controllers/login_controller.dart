@@ -31,8 +31,8 @@ class LoginController extends GetxController {
       Get.offAllNamed(
         SessionService.to.isAdmin ? AppRoutes.adminQueue : AppRoutes.home,
       );
-    } catch (e) {
-      SnackbarHelper.error('Login gagal. Periksa kembali email dan password.');
+    } on AuthFailure catch (e) {
+      SnackbarHelper.error(e.message);
     } finally {
       isLoading.value = false;
     }

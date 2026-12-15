@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import '../models/services/auth_service.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/snackbar_helper.dart';
-import '../routes/app_routes.dart';
 
 class RegisterController extends GetxController {
   final nameCtrl = TextEditingController();
@@ -56,15 +55,15 @@ class RegisterController extends GetxController {
     try {
       await _authService.register(email, pass, name, dept);
       SnackbarHelper.success('Registrasi berhasil. Silakan login.');
-      Get.offAllNamed(AppRoutes.login);
-    } catch (e) {
-      SnackbarHelper.error('Registrasi gagal. Coba email lain.');
+      Get.back();
+    } on AuthFailure catch (e) {
+      SnackbarHelper.error(e.message);
     } finally {
       isLoading.value = false;
     }
   }
 
-  void goToLogin() => Get.offAllNamed(AppRoutes.login);
+  void goToLogin() => Get.back();
 
   @override
   void onClose() {
