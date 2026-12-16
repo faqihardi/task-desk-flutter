@@ -91,6 +91,8 @@ class AdminQueueView extends GetView<AdminQueueController> {
               return RefreshIndicator(
                 onRefresh: controller.refreshQueue,
                 child: ListView.separated(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   itemCount: items.length,

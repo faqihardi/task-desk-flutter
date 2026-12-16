@@ -98,21 +98,25 @@ class AdminQueueController extends GetxController {
       .length;
 
   void setStatus(String? status) {
+    FocusManager.instance.primaryFocus?.unfocus();
     selectedStatus.value = status;
     fetchQueue();
   }
 
   void setPriority(String? priority) {
+    FocusManager.instance.primaryFocus?.unfocus();
     selectedPriority.value = priority;
     fetchQueue();
   }
 
   void setCategory(String? categoryId) {
+    FocusManager.instance.primaryFocus?.unfocus();
     selectedCategoryId.value = categoryId;
     fetchQueue();
   }
 
   void resetFilters() {
+    FocusManager.instance.primaryFocus?.unfocus();
     searchCtrl.clear();
     searchQuery.value = '';
     selectedStatus.value = null;
@@ -126,12 +130,14 @@ class AdminQueueController extends GetxController {
   }
 
   void clearSearch() {
+    FocusManager.instance.primaryFocus?.unfocus();
     searchCtrl.clear();
     searchQuery.value = '';
     // debounce worker akan memicu fetchQueue.
   }
 
   void openProcess(TicketModel ticket) {
+    FocusManager.instance.primaryFocus?.unfocus();
     _seen.markSeen(ticket);
     Get.toNamed(AppRoutes.adminProcess, arguments: ticket.id)
         ?.then((_) => fetchQueue(silent: true));
