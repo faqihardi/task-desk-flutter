@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
 
-/// Gabungan eks-SupabaseAuthProvider, SupabaseDbProvider, SupabaseStorageProvider.
 class SupabaseService {
   SupabaseClient get client => Supabase.instance.client;
 
@@ -19,18 +18,17 @@ class SupabaseService {
     String password,
     String fullName,
     String dept,
-  ) =>
-      Supabase.instance.client.auth.signUp(
-        email: email,
-        password: password,
-        data: {'full_name': fullName, 'department': dept},
-      );
+  ) => Supabase.instance.client.auth.signUp(
+    email: email,
+    password: password,
+    data: {'full_name': fullName, 'department': dept},
+  );
 
-  Future<AuthResponse> signIn(String email, String password) =>
-      Supabase.instance.client.auth.signInWithPassword(
-        email: email,
-        password: password,
-      );
+  Future<AuthResponse> signIn(String email, String password) => Supabase
+      .instance
+      .client
+      .auth
+      .signInWithPassword(email: email, password: password);
 
   Future<void> signOut() => Supabase.instance.client.auth.signOut();
 

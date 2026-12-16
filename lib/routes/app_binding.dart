@@ -22,7 +22,7 @@ import '../controllers/splash_controller.dart';
 class AppBinding extends Bindings {
   @override
   void dependencies() {
-    // services — fenix agar dibuat ulang bila Get.delete dipakai
+    // services
     Get.lazyPut(() => SupabaseService(), fenix: true);
     Get.lazyPut(() => AuthService(Get.find()), fenix: true);
     Get.lazyPut(() => TicketService(Get.find()), fenix: true);
@@ -43,9 +43,6 @@ class AppBinding extends Bindings {
   }
 }
 
-/// Detail & proses tiket didaftarkan per-route (bukan fenix) supaya tiap
-/// navigasi membaca `Get.arguments` baru dan `onClose` selalu dipanggil saat
-/// pop — mencegah tiket lama + channel realtime bocor.
 class TicketDetailBinding extends Bindings {
   @override
   void dependencies() {

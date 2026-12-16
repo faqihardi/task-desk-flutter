@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'session_service.dart';
 import 'supabase_service.dart';
 
-/// Failure bersih yang dilempar ke controller (tanpa membocorkan SDK Supabase).
 class AuthFailure implements Exception {
   final String message;
   const AuthFailure(this.message);
@@ -73,21 +72,29 @@ class AuthService {
       case 'user_already_exists':
         return const AuthFailure('Email sudah terdaftar. Silakan login.');
       case 'email_not_confirmed':
-        return const AuthFailure('Email belum dikonfirmasi. Cek inbox email Anda.');
+        return const AuthFailure(
+          'Email belum dikonfirmasi. Cek inbox email Anda.',
+        );
       case 'invalid_credentials':
         return const AuthFailure('Email atau password salah.');
       case 'weak_password':
-        return const AuthFailure('Password terlalu lemah. Gunakan minimal 6 karakter.');
+        return const AuthFailure(
+          'Password terlalu lemah. Gunakan minimal 6 karakter.',
+        );
       case 'over_email_send_rate_limit':
       case 'over_request_rate_limit':
-        return const AuthFailure('Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.');
+        return const AuthFailure(
+          'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
+        );
     }
     // Fallback untuk kode yang tidak distandarisasi server.
     if (msg.contains('already registered')) {
       return const AuthFailure('Email sudah terdaftar. Silakan login.');
     }
     if (msg.contains('not confirmed')) {
-      return const AuthFailure('Email belum dikonfirmasi. Cek inbox email Anda.');
+      return const AuthFailure(
+        'Email belum dikonfirmasi. Cek inbox email Anda.',
+      );
     }
     if (msg.contains('Invalid login credentials')) {
       return const AuthFailure('Email atau password salah.');
@@ -98,7 +105,9 @@ class AuthService {
       );
     }
     if (msg.contains('rate limit')) {
-      return const AuthFailure('Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.');
+      return const AuthFailure(
+        'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
+      );
     }
     return const AuthFailure('Autentikasi gagal. Coba lagi.');
   }
