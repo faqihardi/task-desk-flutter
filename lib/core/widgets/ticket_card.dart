@@ -5,7 +5,6 @@ import '../utils/date_formatter.dart';
 import '../../models/ticket_model.dart';
 import 'ticket_badges.dart';
 
-/// Kartu tiket untuk list requester (Home & Ticket List).
 class TicketCard extends StatelessWidget {
   final TicketModel ticket;
   final VoidCallback? onTap;
@@ -29,7 +28,8 @@ class TicketCard extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
-      label: 'Tiket ${ticket.ticketCode}. ${ticket.title}. '
+      label:
+          'Tiket ${ticket.ticketCode}. ${ticket.title}. '
           'Status $statusLabel, prioritas $priorityLabel. Dibuat $date.',
       hint: onTap != null ? 'Ketuk dua kali untuk melihat detail' : null,
       onTap: onTap,
@@ -57,10 +57,12 @@ class TicketCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(ticket.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.textTheme.titleMedium),
+                      child: Text(
+                        ticket.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.textTheme.titleMedium,
+                      ),
                     ),
                     if (showUpdateDot) ...[
                       const SizedBox(width: 8),
@@ -78,13 +80,15 @@ class TicketCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                    ticket.description.isEmpty
-                        ? 'Tanpa deskripsi'
-                        : ticket.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.textTheme.bodyMedium?.copyWith(
-                        color: t.colorScheme.onSurfaceVariant)),
+                  ticket.description.isEmpty
+                      ? 'Tanpa deskripsi'
+                      : ticket.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.textTheme.bodyMedium?.copyWith(
+                    color: t.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -97,20 +101,27 @@ class TicketCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: t.textTheme.labelSmall?.copyWith(
-                            color: t.colorScheme.primary,
-                            fontWeight: FontWeight.w600),
+                          color: t.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     if (ticket.attachmentUrl != null &&
                         ticket.attachmentUrl!.isNotEmpty) ...[
                       const SizedBox(width: 6),
-                      Icon(Icons.attach_file,
-                          size: 14, color: t.colorScheme.onSurfaceVariant),
+                      Icon(
+                        Icons.attach_file,
+                        size: 14,
+                        color: t.colorScheme.onSurfaceVariant,
+                      ),
                     ],
                     const SizedBox(width: 8),
-                    Text(date,
-                        style: t.textTheme.labelSmall?.copyWith(
-                            color: t.colorScheme.onSurfaceVariant)),
+                    Text(
+                      date,
+                      style: t.textTheme.labelSmall?.copyWith(
+                        color: t.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ],

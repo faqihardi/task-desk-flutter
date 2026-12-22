@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Preview lampiran foto (cached) yang bisa diketuk untuk tampil layar penuh.
 class AttachmentPreview extends StatelessWidget {
   final String url;
   final String semanticLabel;

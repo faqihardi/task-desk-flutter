@@ -1,10 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Widget state seragam (loading / empty / error) untuk semua screen.
-///
-/// Bila [onRefresh] diisi, konten dibungkus `RefreshIndicator` + list yang
-/// selalu bisa di-scroll sehingga pull-to-refresh tetap jalan di state kosong
-/// maupun error.
 class AppStateView extends StatelessWidget {
   final IconData? icon;
   final String title;
@@ -30,7 +25,7 @@ class AppStateView extends StatelessWidget {
 
   /// State memuat data.
   const AppStateView.loading({String message = 'Memuat data...'})
-      : this._(title: message, isLoading: true);
+    : this._(title: message, isLoading: true);
 
   /// State data kosong (bukan error).
   const AppStateView.empty({
@@ -42,14 +37,14 @@ class AppStateView extends StatelessWidget {
     VoidCallback? onAction,
     Future<void> Function()? onRefresh,
   }) : this._(
-          icon: icon,
-          title: title,
-          message: message,
-          actionLabel: actionLabel,
-          actionIcon: actionIcon,
-          onAction: onAction,
-          onRefresh: onRefresh,
-        );
+         icon: icon,
+         title: title,
+         message: message,
+         actionLabel: actionLabel,
+         actionIcon: actionIcon,
+         onAction: onAction,
+         onRefresh: onRefresh,
+       );
 
   /// State gagal memuat, dengan tombol "Coba Lagi".
   const AppStateView.error({
@@ -59,14 +54,14 @@ class AppStateView extends StatelessWidget {
     VoidCallback? onRetry,
     Future<void> Function()? onRefresh,
   }) : this._(
-          icon: icon,
-          title: title,
-          message: message,
-          actionLabel: 'Coba Lagi',
-          onAction: onRetry,
-          onRefresh: onRefresh,
-          isError: true,
-        );
+         icon: icon,
+         title: title,
+         message: message,
+         actionLabel: 'Coba Lagi',
+         onAction: onRetry,
+         onRefresh: onRefresh,
+         isError: true,
+       );
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +99,9 @@ class AppStateView extends StatelessWidget {
       );
     }
 
-    final iconColor = isError ? colorScheme.error : colorScheme.onSurfaceVariant;
+    final iconColor = isError
+        ? colorScheme.error
+        : colorScheme.onSurfaceVariant;
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -131,7 +128,9 @@ class AppStateView extends StatelessWidget {
                       child: Icon(
                         icon,
                         size: 40,
-                        color: isError ? colorScheme.onErrorContainer : iconColor,
+                        color: isError
+                            ? colorScheme.onErrorContainer
+                            : iconColor,
                       ),
                     ),
                   const SizedBox(height: 16),
@@ -158,13 +157,17 @@ class AppStateView extends StatelessWidget {
             const SizedBox(height: 16),
             isError
                 ? FilledButton.icon(
-                    style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
                     onPressed: onAction,
                     icon: Icon(actionIcon),
                     label: Text(actionLabel!),
                   )
                 : OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
                     onPressed: onAction,
                     icon: Icon(actionIcon),
                     label: Text(actionLabel!),
